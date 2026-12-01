@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PhoneInput } from '@/components/PhoneInput';
@@ -78,7 +79,9 @@ function isValidPhone(phone: string) {
   return digits.length >= 9 && digits.length <= 15;
 }
 
-export function Quiz() {
+export type QuizCover = { url: string; caption: string };
+
+export function Quiz({ cover }: { cover?: QuizCover | null }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
@@ -185,7 +188,22 @@ export function Quiz() {
   };
 
   return (
-    <div className="flex min-h-[100svh] flex-col bg-paper">
+    <div className="bg-paper lg:grid lg:min-h-[100svh] lg:grid-cols-2">
+      {cover && (
+        <aside className="relative hidden lg:block">
+          <div className="sticky top-0 h-[100svh] overflow-hidden bg-coal">
+            <Image
+              src={cover.url} alt={cover.caption} fill priority sizes="50vw"
+              className="object-cover"
+            />
+            <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent" />
+            <p className="absolute bottom-8 left-10 text-xs uppercase tracking-[0.28em] text-paper/85">
+              {cover.caption}
+            </p>
+          </div>
+        </aside>
+      )}
+    <div className="flex min-h-[100svh] flex-col">
       <header className="mx-auto flex w-full max-w-xl items-center justify-between px-5 pt-6">
         <span className="font-display text-lg font-light tracking-tight">bureau X</span>
         <span className="text-xs tabular-nums text-muted">
@@ -205,15 +223,32 @@ export function Quiz() {
 
       <main className="mx-auto w-full max-w-xl flex-1 px-5 pb-16 pt-8">
         {step === 0 && (
-          <div className="mb-8">
-            <h1 className="display-xl text-[32px] leading-[1.08] sm:text-[40px]">
+          <div className="mb-6 lg:mb-8">
+            {cover && (
+              <div className="relative -mx-5 -mt-4 mb-5 h-[38svh] min-h-[280px] overflow-hidden bg-coal sm:mx-0 lg:hidden">
+                <Image
+                  src={cover.url} alt={cover.caption} fill priority sizes="100vw"
+                  className="object-cover object-[50%_60%]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+                <div className="absolute inset-x-5 bottom-5">
+                  <p className="mb-2.5 text-[10px] uppercase tracking-[0.28em] text-paper/70">
+                    {cover.caption}
+                  </p>
+                  <h1 className="display-xl text-[28px] leading-[1.08] text-paper">
+                    Отримайте безкоштовний розрахунок вартості вашого проєкту
+                  </h1>
+                </div>
+              </div>
+            )}
+            <h1 className={`display-xl text-[32px] leading-[1.08] sm:text-[40px] ${cover ? 'hidden lg:block' : ''}`}>
               Отримайте безкоштовний розрахунок вартості вашого проєкту
             </h1>
-            <p className="mt-4 text-[15px] leading-relaxed text-muted">
+            <p className={`text-[15px] leading-relaxed text-muted ${cover ? 'lg:mt-4' : 'mt-4'}`}>
               Дайте відповідь на кілька запитань, щоб ми краще зрозуміли ваш запит
               і могли підготувати для вас індивідуальну пропозицію.
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-5 text-sm">
+            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-4 text-sm lg:mt-6 lg:gap-y-3 lg:pt-5">
               <span>
                 <span className="font-display text-xl font-light text-ink">100+</span>
                 <span className="ml-1.5 text-muted">проєктів</span>
@@ -418,6 +453,7 @@ export function Quiz() {
           </button>
         )}
       </main>
+    </div>
     </div>
   );
 }
