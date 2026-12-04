@@ -8,12 +8,16 @@ const COPY = {
     metaTitle: 'Дякуємо',
     h1: 'Дякуємо!',
     text: "Ваша заявка отримана. Ми зв'яжемося з вами найближчим часом.",
+    projectsHint: 'Поки ми готуємо відповідь — перегляньте наші проєкти.',
+    projects: 'Переглянути проєкти',
     home: 'На головну',
   },
   en: {
     metaTitle: 'Thank you',
     h1: 'Thank you!',
     text: "We've received your request and will get in touch shortly.",
+    projectsHint: 'While we prepare our reply, take a look at our projects.',
+    projects: 'View projects',
     home: 'Back to home',
   },
 } as const;
@@ -41,12 +45,21 @@ export default function ThankYou({ params: { locale } }: { params: { locale: str
       <p className="mt-6 max-w-md text-muted">
         {c.text}
       </p>
-      <Link
-        href="/"
-        className="mt-12 border border-ink px-8 py-3.5 text-sm uppercase tracking-widest transition-colors hover:bg-ink hover:text-paper"
-      >
-        {c.home}
-      </Link>
+      <p className="mt-3 max-w-md text-muted">{c.projectsHint}</p>
+      <div className="mt-12 flex flex-col gap-3 sm:flex-row">
+        <Link
+          href="/projects"
+          className="border border-ink bg-ink px-8 py-3.5 text-center text-sm uppercase tracking-widest text-paper transition-opacity hover:opacity-85"
+        >
+          {c.projects} →
+        </Link>
+        <Link
+          href="/"
+          className="border border-ink px-8 py-3.5 text-center text-sm uppercase tracking-widest transition-colors hover:bg-ink hover:text-paper"
+        >
+          {c.home}
+        </Link>
+      </div>
     </div>
   );
 }

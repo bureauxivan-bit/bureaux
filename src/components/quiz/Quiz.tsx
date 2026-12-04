@@ -262,9 +262,9 @@ export function Quiz({ cover }: { cover?: QuizCover | null }) {
                 target="_blank"
                 rel="noopener"
                 onClick={() => trackEvent('cta_projects')}
-                className="text-ink underline decoration-ink/30 underline-offset-4 transition-colors [@media(hover:hover)]:hover:decoration-ink"
+                className="inline-flex items-center gap-2 border border-ink px-4 py-2.5 text-[11px] uppercase tracking-widest text-ink transition-colors [@media(hover:hover)]:hover:bg-ink [@media(hover:hover)]:hover:text-paper"
               >
-                Переглянути проєкти →
+                Переглянути проєкти <span aria-hidden="true">→</span>
               </a>
             </div>
           </div>
