@@ -24,10 +24,10 @@ body { overflow-x: hidden; }
 /* scroll-behavior handled by Lenis */
 
 @media (pointer: fine) {
-  /* Custom invisible cursor only on public site pages */
-  html:not(.is-admin):not(.is-client) *,
-  html:not(.is-admin):not(.is-client) *::before,
-  html:not(.is-admin):not(.is-client) *::after { cursor: none !important; }
+  /* OS cursor hidden only where CustomCursor is active (it sets .custom-cursor) */
+  html.custom-cursor *,
+  html.custom-cursor *::before,
+  html.custom-cursor *::after { cursor: none !important; }
 }
 
 /* Pointer cursor on interactive elements in admin + client portal */

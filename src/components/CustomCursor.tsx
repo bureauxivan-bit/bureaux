@@ -2,16 +2,27 @@
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 
+// Routes that keep the native OS cursor: admin, client portal, auth and the
+// quiz ad landing (paid traffic must never hunt for an invisible pointer).
+const NATIVE_CURSOR = ['/admin', '/miy-proekt', '/login', '/register', '/quiz'];
+const usesNativeCursor = (path: string) =>
+  NATIVE_CURSOR.some((p) => path === p || path.startsWith(p + '/'));
+
 export function CustomCursor() {
   const pathname = usePathname();
+  const native = usesNativeCursor(pathname);
   const wrapRef = useRef<HTMLDivElement>(null);
   const dotRef  = useRef<HTMLDivElement>(null);
   const mouse   = useRef({ x: -300, y: -300 });
   const rafRef  = useRef<number>(0);
 
   useEffect(() => {
-    if (pathname.startsWith('/admin') || pathname.startsWith('/miy-proekt') || pathname === '/login' || pathname === '/register') return;
+    if (native) return;
     if (!window.matchMedia('(pointer: fine)').matches) return;
+    // The OS cursor is hidden only while this class is set (see globals.css),
+    // so any route that skips it falls back to the normal cursor.
+    const root = document.documentElement;
+    root.classList.add('custom-cursor');
 
     const onMove = (e: MouseEvent) => {
       mouse.current = { x: e.clientX, y: e.clientY };
@@ -45,10 +56,11 @@ export function CustomCursor() {
       document.removeEventListener('mousemove', onMove);
       cancelAnimationFrame(rafRef.current);
       observer.disconnect();
+      root.classList.remove('custom-cursor');
     };
-  }, [pathname]);
+  }, [pathname, native]);
 
-  if (pathname.startsWith('/admin') || pathname.startsWith('/miy-proekt') || pathname === '/login' || pathname === '/register') return null;
+  if (native) return null;
 
   return (
     <div
