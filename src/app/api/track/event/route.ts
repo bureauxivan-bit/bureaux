@@ -32,13 +32,22 @@ export async function POST(req: NextRequest) {
     ? body.page.slice(0, 200)
     : null;
 
-  // First-touch acquisition channel, stamped by middleware at landing.
-  let source: string | null = null;
-  const raw = req.cookies.get('bx_src')?.value;
-  if (raw) {
-    try { source = decodeURIComponent(raw).slice(0, 40); } catch { source = raw.slice(0, 40); }
-  }
+  // First-touch channel and last-touch ad campaign, stamped by middleware.
+  const source = cookieValue(req, 'bx_src', 40);
+  const campaign = cookieValue(req, 'bx_cmp', 200);
 
-  await prisma.event.create({ data: { name, page, source } });
+  try {
+    await prisma.event.create({ data: { name, page, source, campaign } });
+  } catch {
+    // "campaign" column not migrated yet (prisma/migrations/event_campaign_manual.sql):
+    // keep counting the event rather than losing it.
+    await prisma.event.create({ data: { name, page, source } });
+  }
   return Response.json({ ok: true });
+}
+
+function cookieValue(req: NextRequest, cookie: string, max: number): string | null {
+  const raw = req.cookies.get(cookie)?.value;
+  if (!raw) return null;
+  try { return decodeURIComponent(raw).slice(0, max); } catch { return raw.slice(0, max); }
 }

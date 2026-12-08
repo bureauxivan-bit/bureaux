@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PhoneInput } from '@/components/PhoneInput';
-import { trackEvent } from '@/lib/track';
+import { trackEvent, trackEventOnce } from '@/lib/track';
 
 // Standalone ad landing quiz (/quiz). Questions come from the client brief in
 // Notion. Answers are folded into the lead's message so they show up in the
@@ -89,7 +89,8 @@ export function Quiz({ cover }: { cover?: QuizCover | null }) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [customArea, setCustomArea] = useState(false);
-  useEffect(() => { trackEvent('quiz_view'); }, []);
+  // Once per tab session: reloads and back/forward don't inflate the funnel.
+  useEffect(() => { trackEventOnce('quiz_view'); }, []);
 
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => {
     setA((prev) => ({ ...prev, [k]: v }));
@@ -101,7 +102,7 @@ export function Quiz({ cover }: { cover?: QuizCover | null }) {
     setError('');
     setStep(next);
     // Per-step reach (quiz_step_2 … quiz_step_7) → drop-off funnel in /stats.
-    if (next > step) trackEvent(`quiz_step_${next + 1}`);
+    if (next > step) trackEventOnce(`quiz_step_${next + 1}`);
     window.scrollTo({ top: 0 });
   };
 

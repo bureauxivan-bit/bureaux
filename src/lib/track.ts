@@ -22,3 +22,16 @@ export function trackEvent(name: string, params: Params = {}) {
     );
   } catch {}
 }
+
+/** Fires the event at most once per browser tab session — for funnel steps,
+ *  where a reload or going back and forward must not count the same visitor
+ *  twice. Falls back to a plain trackEvent when sessionStorage is unavailable. */
+export function trackEventOnce(name: string, params: Params = {}) {
+  if (typeof window === 'undefined') return;
+  const key = `bx_ev_${name}`;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+  } catch {}
+  trackEvent(name, params);
+}

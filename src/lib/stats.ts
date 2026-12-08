@@ -67,8 +67,10 @@ async function buildFunnel(start: Date, end: Date, visits: number): Promise<stri
   if (quizView > 0) {
     // Where ad traffic drops off: how many reached each step of /quiz.
     const steps = [2, 3, 4, 5, 6, 7].map((n) => total(`quiz_step_${n}`));
+    const quizLeads = total('quiz_lead');
     lines.push(
-      `Квіз: відкрили ${quizView} → кроки 2–7: ${steps.join(' → ')} → заявок ${total('quiz_lead')}`,
+      `Квіз: відкрили ${quizView} → кроки 2–7: ${steps.join(' → ')} → заявок ${quizLeads}` +
+        ` (CR ${Math.round((quizLeads / quizView) * 100)}%)`,
     );
   }
   lines.push(`Заявки з форми: <b>${leads}</b>${pct(leads)}`);
