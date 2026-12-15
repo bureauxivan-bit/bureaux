@@ -173,7 +173,7 @@ export default function KpPage() {
     setSavedCode(p.code);
   };
 
-  const toggleService = (key: keyof KpServices) => {
+  const toggleService = (key: 'architecture' | 'design' | 'supervision') => {
     setF((prev) => {
       const current = prev.services[key];
       const enabled = !current?.enabled;
@@ -194,10 +194,10 @@ export default function KpPage() {
     setF((prev) => {
       const updated = { ...prev.services };
       if (updated.architecture?.enabled) {
-        updated.architecture = { ...updated.architecture, price: calcServicePrice(ARCH_RATE, prev.areaM2) };
+        updated.architecture = { ...updated.architecture, price: calcServicePrice(updated.architecture.rate ?? ARCH_RATE, prev.areaM2) };
       }
       if (updated.design?.enabled) {
-        updated.design = { ...updated.design, price: calcServicePrice(DESIGN_RATE, prev.areaM2) };
+        updated.design = { ...updated.design, price: calcServicePrice(updated.design.rate ?? DESIGN_RATE, prev.areaM2) };
       }
       return { ...prev, services: updated };
     });
@@ -383,6 +383,20 @@ export default function KpPage() {
                   </div>
                 )}
               </div>
+
+              {/* Package discount (architecture + design) */}
+              {arch?.enabled && design?.enabled && (
+                <div className="p-4">
+                  <Field label="Знижка за пакет архпроєкт + дизайн, %">
+                    <input type="number" min={0} max={50} value={f.services.packageDiscountPct ?? ''}
+                      onChange={(e) => setF((prev) => ({
+                        ...prev,
+                        services: { ...prev.services, packageDiscountPct: e.target.value ? Number(e.target.value) : null },
+                      }))}
+                      placeholder="0" className={inp} />
+                  </Field>
+                </div>
+              )}
 
               {/* Supervision */}
               <div className="p-4">

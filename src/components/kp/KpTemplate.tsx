@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { type KpServices, countEnabled, isArchDesignCombo, MIN_AREA } from '@/lib/kp-services';
+import { type KpServices, countEnabled, isArchDesignCombo, packagePricing, MIN_AREA } from '@/lib/kp-services';
 
 export type KpCase = {
   title: string;
@@ -193,6 +193,9 @@ const CSS = `
   font-size: 12px; letter-spacing: .14em; font-weight: 700;
 }
 .kp-page .kp-row.total span:last-child { font-weight: 800; font-size: 30px; letter-spacing: -.02em; }
+.kp-page .kp-row.disc span:last-child { color: var(--kp-grey); }
+.kp-page .kp-row.total s { font-weight: 600; font-size: 17px; color: rgba(255,255,255,.45); margin-right: 12px; letter-spacing: 0; }
+.kp-page .kp-row.total .kp-badge { display: inline-block; margin-left: 10px; padding: 2px 8px; border: 1px solid rgba(255,255,255,.35); font-size: 11px; letter-spacing: .1em; }
 .kp-page .kp-price-aside { padding: 30px 30px 34px; }
 .kp-page .kp-price-aside .kp-eye { margin-bottom: 14px; }
 .kp-page .kp-price-aside h3 { font-size: 22px; margin-bottom: 12px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
@@ -373,6 +376,7 @@ export function KpTemplate({
   const enabledCount = countEnabled(services);
   const isCombo = enabledCount > 1;
   const archDesignCombo = isArchDesignCombo(services);
+  const pkg = packagePricing(services);
 
   const serviceLabelText = [
     arch?.enabled ? 'Архпроєкт' : null,
@@ -564,7 +568,24 @@ export function KpTemplate({
                       <span>{fmt(design.price)}</span>
                     </div>
                   )}
-                  {/* Combo: no total row */}
+                  {/* Combo with package discount: subtotal, discount, discounted total */}
+                  {pkg && (
+                    <>
+                      <div className="kp-row">
+                        <span>Разом окремо</span>
+                        <span>{fmt(pkg.subtotal)}</span>
+                      </div>
+                      <div className="kp-row disc">
+                        <span>Знижка за пакет архпроєкт + дизайн · {pkg.pct}%</span>
+                        <span>−{fmt(pkg.discount)}</span>
+                      </div>
+                      <div className="kp-row total">
+                        <span>Пакетом<span className="kp-badge">−{pkg.pct}%</span></span>
+                        <span><s>{fmt(pkg.subtotal)}</s>{fmt(pkg.total)}</span>
+                      </div>
+                    </>
+                  )}
+                  {/* Combo without discount: no total row */}
 
                 </div>
                 <div className="kp-price-aside rv">

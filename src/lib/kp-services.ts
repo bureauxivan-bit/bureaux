@@ -9,6 +9,8 @@ export type KpServices = {
   architecture?: ServiceEntry;
   design?: ServiceEntry;
   supervision?: ServiceEntry;
+  /** Optional package discount in percent, applied only when architecture and design are both enabled. */
+  packageDiscountPct?: number | null;
 };
 
 export const ARCH_RATE = 40;
@@ -59,6 +61,17 @@ export function deriveServices(p: {
 
   // Unknown service string — return empty, admin fills manually
   return {};
+}
+
+/** Package pricing for architecture + design with a discount, or null when it doesn't apply. */
+export function packagePricing(services: KpServices): { subtotal: number; pct: number; discount: number; total: number } | null {
+  const pct = services.packageDiscountPct ?? 0;
+  const a = services.architecture;
+  const d = services.design;
+  if (!(pct > 0 && pct < 100 && a?.enabled && d?.enabled && a.price && d.price)) return null;
+  const subtotal = a.price + d.price;
+  const discount = Math.round((subtotal * pct) / 100);
+  return { subtotal, pct, discount, total: subtotal - discount };
 }
 
 /** Count how many services are enabled. */
