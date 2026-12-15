@@ -17,7 +17,7 @@ type Proposal = {
   service: string | null; priceDesign: number | null; supervisionMonthly: number | null;
   services: KpServices | null;
   startDate: string | null; durationWeeks: string; projectIds: string[];
-  introText: string | null; validDays: number; status: string;
+  introText: string | null; validDays: number; status: string; lang?: string;
   viewCount: number; createdAt: string;
   firstViewedAt: string | null; ctaClickedAt: string | null;
   sentAt: string | null; viewedAt: string | null; meetingAt: string | null;
@@ -39,13 +39,14 @@ type FormState = {
   introText: string;
   validDays: number;
   status: string;
+  lang: string;
 };
 
 const BLANK: FormState = {
   clientName: '', objectType: '', areaM2: null, location: '',
   services: {},
   startDate: '', durationWeeks: '~12 тижнів',
-  projectIds: [], introText: '', validDays: 14, status: 'draft',
+  projectIds: [], introText: '', validDays: 14, status: 'draft', lang: 'uk',
 };
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -169,6 +170,7 @@ export default function KpPage() {
       introText: p.introText ?? '',
       validDays: p.validDays,
       status: p.status,
+      lang: p.lang ?? 'uk',
     });
     setSavedCode(p.code);
   };
@@ -244,6 +246,7 @@ export default function KpPage() {
       introText: f.introText || null,
       validDays: Number(f.validDays),
       status: f.status,
+      lang: f.lang,
     };
     const isNew = !editing?.id;
     const url = isNew ? '/api/admin/kp' : `/api/admin/kp/${editing!.id}`;
@@ -447,6 +450,13 @@ export default function KpPage() {
                 </select>
               </Field>
             </div>
+            <Field label="Мова сторінки КП">
+              <select value={f.lang} onChange={(e) => setF((p) => ({ ...p, lang: e.target.value }))}
+                className={inp + ' [&>option]:bg-[#0f0e0d]'}>
+                <option value="uk">Українська</option>
+                <option value="en">English</option>
+              </select>
+            </Field>
 
             <Field label="Персональний текст-звернення">
               <textarea rows={5} value={f.introText ?? ''}

@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { type KpServices, countEnabled, isArchDesignCombo, packagePricing, MIN_AREA } from '@/lib/kp-services';
+import { type KpLang, KP_STRINGS } from './kp-i18n';
 
 export type KpCase = {
   title: string;
@@ -26,9 +27,11 @@ export type KpTemplateProps = {
   createdAt: string;
   cases: KpCase[];
   telegramUrl: string;
+  lang?: KpLang;
 };
 
-function fmt(n: number) {
+function fmtMoney(n: number, lang: KpLang) {
+  if (lang === 'en') return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 0 });
   return n.toLocaleString('uk-UA').replace(/,.*$/, '') + '$';
 }
 
@@ -306,8 +309,10 @@ const CSS = `
 
 export function KpTemplate({
   code, kpId, clientName, objectType, areaM2, location, services,
-  startDate, durationWeeks, introText, validDays, createdAt, cases, telegramUrl,
+  startDate, durationWeeks, introText, validDays, createdAt, cases, telegramUrl, lang = 'uk',
 }: KpTemplateProps) {
+  const t = KP_STRINGS[lang];
+  const fmt = (n: number) => fmtMoney(n, lang);
   const pageRef = useRef<HTMLDivElement>(null);
   const startTimeRef = useRef<number>(Date.now());
 
@@ -385,42 +390,51 @@ export function KpTemplate({
   const pkg = packagePricing(services);
 
   const serviceLabelText = [
-    arch?.enabled ? 'Архпроєкт' : null,
-    design?.enabled ? 'Дизайн' : null,
-    supervision?.enabled ? 'Супровід' : null,
+    arch?.enabled ? t.svcArch : null,
+    design?.enabled ? t.svcDesign : null,
+    supervision?.enabled ? t.svcSupervision : null,
   ].filter(Boolean).join(' + ') || null;
 
   const hasAnyPrice = !!(arch?.enabled || design?.enabled || supervision?.enabled);
 
-  const date = new Date(createdAt).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = new Date(createdAt).toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric' });
+
+  const stageCard = (n: string, h: string, pay: string, items: string[]) => (
+    <div className="kp-stage rv">
+      <div className="stn">{t.stage} {n}</div>
+      <h4>{h}</h4>
+      <div className="pay">{pay}</div>
+      <ul>{items.map((it) => <li key={it}>{it}</li>)}</ul>
+    </div>
+  );
 
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
-      <div className="kp-page" ref={pageRef}>
+      <div className="kp-page" ref={pageRef} lang={t.htmlLang}>
 
         {/* TOP BAR */}
         <div className="kp-topbar">
           <div className="kp-wrap">
             <a href="/" className="kp-logo">bureau <i>X</i></a>
-            <a href="#kp-cta" className="kp-cta-mini">Обговорити проект ▶</a>
+            <a href="#kp-cta" className="kp-cta-mini">{t.ctaMini}</a>
           </div>
         </div>
 
         {/* HERO */}
         <header className="kp-hero">
           <div className="kp-wrap">
-            <div className="kp-eye">Комерційна пропозиція · {date}</div>
-            <h1 className="kp-d">Ваш простір<span className="l2">починається тут</span></h1>
+            <div className="kp-eye">{t.eyebrow} · {date}</div>
+            <h1 className="kp-d">{t.h1a}<span className="l2">{t.h1b}</span></h1>
             <div className="kp-for">
-              <span className="lbl">Підготовлено для</span>
+              <span className="lbl">{t.preparedFor}</span>
               <span className="nm">{clientName}</span>
             </div>
             <div className="kp-meta">
-              {objectType && <span className="kp-chip"><span>Тип</span>{objectType}</span>}
-              {areaM2 && <span className="kp-chip"><span>Площа</span>{areaM2} м²</span>}
-              {location && <span className="kp-chip"><span>Локація</span>{location}</span>}
-              {serviceLabelText && <span className="kp-chip"><span>Послуга</span>{serviceLabelText}</span>}
+              {objectType && <span className="kp-chip"><span>{t.chipType}</span>{objectType}</span>}
+              {areaM2 && <span className="kp-chip"><span>{t.chipArea}</span>{areaM2} {t.m2}</span>}
+              {location && <span className="kp-chip"><span>{t.chipLocation}</span>{location}</span>}
+              {serviceLabelText && <span className="kp-chip"><span>{t.chipService}</span>{serviceLabelText}</span>}
             </div>
           </div>
         </header>
@@ -442,10 +456,10 @@ export function KpTemplate({
             <div className="kp-wrap">
               <div className="kp-sec-head rv">
                 <div>
-                  <div className="kp-eye">01 — Наші проекти</div>
-                  <h2 className="kp-d">Кожен простір —<br />у нашому стилі</h2>
+                  <div className="kp-eye">{t.casesEye}</div>
+                  <h2 className="kp-d">{t.casesH2a}<br />{t.casesH2b}</h2>
                 </div>
-                <p className="kp-sec-note">Ми не повторюємо проекти — кожен створюємо з нуля під людину та її спосіб життя. Ось кілька проектів, близьких до вашого за форматом.</p>
+                <p className="kp-sec-note">{t.casesNote}</p>
               </div>
               <div className={`kp-cases${cases.length === 1 ? ' one-col' : ''}`}>
                 {cases.map((c, i) => (
@@ -463,7 +477,7 @@ export function KpTemplate({
                   </Link>
                 ))}
               </div>
-              <div className="kp-all-proj rv"><Link href="/projects" onClick={() => sendEvent('click_projects')}>Усі проекти ▶</Link></div>
+              <div className="kp-all-proj rv"><Link href="/projects" onClick={() => sendEvent('click_projects')}>{t.allProjects}</Link></div>
             </div>
           </section>
         )}
@@ -473,12 +487,12 @@ export function KpTemplate({
           <div className="kp-wrap">
             <div className="kp-trust-top rv">
               <div>
-                <div className="kp-eye" style={{ marginBottom: 14 }}>Нам довіряють</div>
-                <h2 className="kp-d" style={{ fontSize: 'clamp(28px,4.4vw,54px)' }}>Понад 15 компаній<br />і 200+ проектів</h2>
+                <div className="kp-eye" style={{ marginBottom: 14 }}>{t.trustEye}</div>
+                <h2 className="kp-d" style={{ fontSize: 'clamp(28px,4.4vw,54px)' }}>{t.trustH2a}<br />{t.trustH2b}</h2>
               </div>
               <div className="kp-nums">
-                <div className="kp-num"><b>200+</b><span>реалізованих<br />проектів</span></div>
-                <div className="kp-num"><b>6</b><span>років<br />на ринку</span></div>
+                <div className="kp-num"><b>200+</b><span>{t.num1a}<br />{t.num1b}</span></div>
+                <div className="kp-num"><b>6</b><span>{t.num2a}<br />{t.num2b}</span></div>
               </div>
             </div>
             <div className="kp-logos rv">
@@ -496,10 +510,10 @@ export function KpTemplate({
             <div className="kp-wrap">
               <div className="kp-sec-head rv">
                 <div>
-                  <div className="kp-eye">02 — Вартість</div>
-                  <h2 className="kp-d">Вартість проекту</h2>
+                  <div className="kp-eye">{t.priceEye}</div>
+                  <h2 className="kp-d">{t.priceH2}</h2>
                 </div>
-                <p className="kp-sec-note">Жодних прихованих сум. Ось як формується вартість саме для вашого об&apos;єкта.</p>
+                <p className="kp-sec-note">{t.priceNote}</p>
               </div>
               <div className="kp-price-grid">
                 <div className="kp-calc rv">
@@ -512,16 +526,12 @@ export function KpTemplate({
                         <div className="kp-row">
                           <span>
                             {isFixed
-                              ? 'Архітектурний проєкт (фіксована вартість)'
-                              : `Архітектурний проєкт · ${areaM2} м² × ${arch.rate ?? 40}$`}
+                              ? t.archFixed
+                              : `${t.archRow} · ${areaM2} ${t.m2} × ${lang === 'en' ? `$${arch.rate ?? 40}` : `${arch.rate ?? 40}$`}`}
                           </span>
                           <span>{arch.price ? fmt(arch.price) : '—'}</span>
                         </div>
-                        {isFixed && (
-                          <div className="kp-row-note">
-                            Для об&apos;єктів до 120 м² діє фіксована вартість проєкту, адже обсяг роботи — планування, візуалізація, креслення, специфікація — однаковий незалежно від площі.
-                          </div>
-                        )}
+                        {isFixed && <div className="kp-row-note">{t.fixedNote}</div>}
                       </>
                     );
                   })()}
@@ -534,21 +544,13 @@ export function KpTemplate({
                         <div className="kp-row">
                           <span>
                             {isFixed
-                              ? 'Дизайн-проєкт (фіксована вартість)'
-                              : `Дизайн-проєкт · ${areaM2} м² × ${design.rate ?? 60}$`}
+                              ? t.designFixed
+                              : `${t.designRow} · ${areaM2} ${t.m2} × ${lang === 'en' ? `$${design.rate ?? 60}` : `${design.rate ?? 60}$`}`}
                           </span>
                           <span>{design.price ? fmt(design.price) : '—'}</span>
                         </div>
-                        {isFixed && (
-                          <div className="kp-row-note">
-                            Для об&apos;єктів до 120 м² діє фіксована вартість проєкту, адже обсяг роботи — планування, візуалізація, креслення, специфікація — однаковий незалежно від площі.
-                          </div>
-                        )}
-                        {archDesignCombo && (
-                          <div className="kp-row-note">
-                            Вартість дизайн-проєкту попередня та буде уточнена після остаточного затвердження архітектурного проєкту.
-                          </div>
-                        )}
+                        {isFixed && <div className="kp-row-note">{t.fixedNote}</div>}
+                        {archDesignCombo && <div className="kp-row-note">{t.comboNote}</div>}
                       </>
                     );
                   })()}
@@ -556,33 +558,33 @@ export function KpTemplate({
                   {/* Supervision row — always separate, not in total */}
                   {supervision?.enabled && (
                     <div className="kp-row">
-                      <span>Авторський супровід · щомісячно</span>
-                      <span>{supervision.monthly ? fmt(supervision.monthly) : fmt(800)}/міс</span>
+                      <span>{t.supervisionRow}</span>
+                      <span>{supervision.monthly ? fmt(supervision.monthly) : fmt(800)}{t.perMonth}</span>
                     </div>
                   )}
 
                   {/* Total row — only for single service (excluding supervision-only) */}
                   {!isCombo && arch?.enabled && arch.price && (
                     <div className="kp-row total">
-                      <span>Архітектурний проєкт</span>
+                      <span>{t.totalArch}</span>
                       <span>{fmt(arch.price)}</span>
                     </div>
                   )}
                   {!isCombo && design?.enabled && design.price && !arch?.enabled && (
                     <div className="kp-row total">
-                      <span>Дизайн-проєкт</span>
+                      <span>{t.totalDesign}</span>
                       <span>{fmt(design.price)}</span>
                     </div>
                   )}
-                  {/* Combo with package discount: subtotal, discount, discounted total */}
+                  {/* Combo with package discount: discount and discounted total */}
                   {pkg && (
                     <>
                       <div className="kp-row disc">
-                        <span>Знижка за пакет архпроєкт + дизайн · {pkg.pct}%</span>
+                        <span>{t.pkgDiscount} · {pkg.pct}%</span>
                         <span>−{fmt(pkg.discount)}</span>
                       </div>
                       <div className="kp-row total">
-                        <span>Пакетом<span className="kp-badge">−{pkg.pct}%</span></span>
+                        <span>{t.pkgTotal}<span className="kp-badge">−{pkg.pct}%</span></span>
                         <span><s>{fmt(pkg.subtotal)}</s>{fmt(pkg.total)}</span>
                       </div>
                     </>
@@ -591,15 +593,11 @@ export function KpTemplate({
 
                 </div>
                 <div className="kp-price-aside rv">
-                  <div className="kp-eye">Що входить</div>
-                  <h3>Повний пакет для реалізації</h3>
-                  <p>З цим проектом ви реалізуєте ремонт і виконаєте закупки самостійно або з нашим супроводом.</p>
+                  <div className="kp-eye">{t.inclEye}</div>
+                  <h3>{t.inclH3}</h3>
+                  <p>{t.inclP}</p>
                   <ul className="kp-incl">
-                    <li>Планувальне рішення</li>
-                    <li>3D-візуалізація кожного приміщення</li>
-                    <li>Робочі креслення</li>
-                    <li>Специфікація матеріалів</li>
-                    <li>Безкоштовні онлайн-консультації</li>
+                    {t.incl.map((it) => <li key={it}>{it}</li>)}
                   </ul>
                 </div>
               </div>
@@ -612,56 +610,31 @@ export function KpTemplate({
           <div className="kp-wrap">
             <div className="kp-sec-head rv">
               <div>
-                <div className="kp-eye">03 — Як ми працюємо</div>
-                <h2 className="kp-d">{archDesignCombo ? 'Етапи' : 'Три етапи'}<br />до результату</h2>
+                <div className="kp-eye">{t.stagesEye}</div>
+                <h2 className="kp-d">{archDesignCombo ? t.stagesH2Combo : t.stagesH2Three}<br />{t.stagesH2b}</h2>
               </div>
-              <p className="kp-sec-note">Оплата поетапна — ви платите за зроблене й бачите прогрес на кожному кроці.</p>
+              <p className="kp-sec-note">{t.stagesNote}</p>
             </div>
             {archDesignCombo && (
               <>
                 <div className="kp-stage-group rv">
-                  <h3>Архітектурний проєкт</h3>
-                  <span>~8 тижнів · оплата 50% + 50%</span>
+                  <h3>{t.archGroup}</h3>
+                  <span>{t.archGroupMeta}</span>
                 </div>
                 <div className="kp-stages two">
-                  <div className="kp-stage rv">
-                    <div className="stn">Етап 01</div>
-                    <h4>Планування + ескіз</h4>
-                    <div className="pay">Аванс 50% · на старті робіт</div>
-                    <ul><li>Бриф і технічне завдання</li><li>Планувальне рішення</li><li>Схема генерального плану ділянки</li><li>Візуалізація фасадів</li></ul>
-                  </div>
-                  <div className="kp-stage rv">
-                    <div className="stn">Етап 02</div>
-                    <h4>Проєкт стадії АР</h4>
-                    <div className="pay">50% · після передачі повного комплекту</div>
-                    <ul><li>Фасади, розрізи, план покрівлі</li><li>Вузли та відомості</li><li>Принципові конструктивні рішення</li><li>PDF і вихідні файли DWG / ArchiCAD / Revit</li></ul>
-                  </div>
+                  {stageCard('01', t.arch1h, t.arch1pay, t.arch1)}
+                  {stageCard('02', t.arch2h, t.arch2pay, t.arch2)}
                 </div>
                 <div className="kp-stage-group next rv">
-                  <h3>Дизайн-проєкт інтер&apos;єру</h3>
-                  <span>оплата 50% + 25% + 25%</span>
+                  <h3>{t.designGroup}</h3>
+                  <span>{t.designGroupMeta}</span>
                 </div>
               </>
             )}
             <div className="kp-stages">
-              <div className="kp-stage rv">
-                <div className="stn">Етап 01</div>
-                <h4>Концепція</h4>
-                <div className="pay">Аванс 50% · 1–2 тижні</div>
-                <ul><li>Обміри приміщення</li><li>Бриф і технічне завдання</li><li>Планувальне рішення</li><li>Концепція дизайну</li></ul>
-              </div>
-              <div className="kp-stage rv">
-                <div className="stn">Етап 02</div>
-                <h4>Візуалізація</h4>
-                <div className="pay">25% · 3–4 тижні</div>
-                <ul><li>Візуалізація для затвердження концепції</li><li>Фіналізація всіх приміщень і зон</li></ul>
-              </div>
-              <div className="kp-stage rv">
-                <div className="stn">Етап 03</div>
-                <h4>Креслення + специфікація</h4>
-                <div className="pay">25% · 2–4 тижні</div>
-                <ul><li>Повний пакет робочих креслень</li><li>Розгортки стін та інженерні вузли</li><li>Відомість усіх цифрових матеріалів</li></ul>
-              </div>
+              {stageCard('01', t.d1h, t.d1pay, t.d1)}
+              {stageCard('02', t.d2h, t.d2pay, t.d2)}
+              {stageCard('03', t.d3h, t.d3pay, t.d3)}
             </div>
           </div>
         </section>
@@ -671,22 +644,22 @@ export function KpTemplate({
           <div className="kp-wrap">
             <div className="kp-sec-head rv">
               <div>
-                <div className="kp-eye">04 — Терміни</div>
-                <h2 className="kp-d">Коли і скільки</h2>
+                <div className="kp-eye">{t.termsEye}</div>
+                <h2 className="kp-d">{t.termsH2}</h2>
               </div>
             </div>
             <div className="kp-terms">
               <div className="kp-term rv">
-                <div className="k">Старт можливий</div>
-                <div className="v">{startDate ?? 'За домовленістю'}<small>з урахуванням поточного завантаження бюро</small></div>
+                <div className="k">{t.termStart}</div>
+                <div className="v">{startDate ?? t.termStartDefault}<small>{t.termStartNote}</small></div>
               </div>
               <div className="kp-term rv">
-                <div className="k">Тривалість</div>
-                <div className="v">{durationWeeks}<small>від авансу до повного пакета документації</small></div>
+                <div className="k">{t.termDuration}</div>
+                <div className="v">{durationWeeks}<small>{t.termDurationNote}</small></div>
               </div>
               <div className="kp-term rv">
-                <div className="k">Над проектом</div>
-                <div className="v">4+ спеціалісти<small>головний дизайнер, проджект-менеджер, проектувальники</small></div>
+                <div className="k">{t.termTeam}</div>
+                <div className="v">{t.termTeamV}<small>{t.termTeamNote}</small></div>
               </div>
             </div>
           </div>
@@ -697,18 +670,18 @@ export function KpTemplate({
           <div className="kp-wrap">
             <div className="kp-sec-head rv">
               <div>
-                <div className="kp-eye">05 — Відгуки</div>
-                <h2 className="kp-d">Що кажуть<br />наші клієнти</h2>
+                <div className="kp-eye">{t.revEye}</div>
+                <h2 className="kp-d">{t.revH2a}<br />{t.revH2b}</h2>
               </div>
             </div>
             <div className="kp-revs">
               <div className="kp-rev rv">
-                <div className="q">За загальним враженням — це космос. Особливо рішення збірних сходів і зелена зона під ними — максимально сміливо, прям хочеться вилетіти!</div>
-                <div className="who"><b>Власниця квартири</b> · реалізований проект</div>
+                <div className="q">{t.rev1q}</div>
+                <div className="who"><b>{t.rev1who}</b> · {t.rev1note}</div>
               </div>
               <div className="kp-rev rv">
-                <div className="q">Безмежно дякую за чудову роботу! З вами приємно мати справу. Через півроку-рік прийду вже до вас за дизайном своєї квартири.</div>
-                <div className="who"><b>Клієнтка bureau <i>X</i></b> · повертається за новим проектом</div>
+                <div className="q">{t.rev2q}</div>
+                <div className="who"><b>{t.rev2who} bureau <i>X</i></b> · {t.rev2note}</div>
               </div>
             </div>
           </div>
@@ -718,12 +691,12 @@ export function KpTemplate({
         <section className="kp-deadline">
           <div className="kp-wrap rv">
             <div>
-              <div className="kp-eye">Пропозиція дійсна</div>
-              <h2>Фіксуємо ціну та місце у графіку за вами протягом {validDays} днів</h2>
+              <div className="kp-eye">{t.dlEye}</div>
+              <h2>{t.dlH2(validDays)}</h2>
             </div>
             <div className="kp-dl-count">
               <div className="d">{validDays}</div>
-              <div className="lbl">днів</div>
+              <div className="lbl">{t.days}</div>
             </div>
           </div>
         </section>
@@ -731,13 +704,13 @@ export function KpTemplate({
         {/* CTA */}
         <section className="kp-cta" id="kp-cta">
           <div className="kp-wrap rv">
-            <div className="kp-eye">Наступний крок</div>
-            <h2 className="kp-d">Обговоримо<br />ваш проект?</h2>
+            <div className="kp-eye">{t.ctaEye}</div>
+            <h2 className="kp-d">{t.ctaH2a}<br />{t.ctaH2b}</h2>
             <a href={telegramUrl} className="kp-btn" target="_blank" rel="noopener noreferrer"
               onClick={() => sendEvent('click_cta')}>
-              Обрати зручний час зустрічі ▶
+              {t.ctaBtn}
             </a>
-            <span className="alt">або напишіть напряму — <a href={telegramUrl} target="_blank" rel="noopener noreferrer"
+            <span className="alt">{t.ctaAlt} <a href={telegramUrl} target="_blank" rel="noopener noreferrer"
               onClick={() => sendEvent('click_contact')}>Telegram</a></span>
           </div>
         </section>
@@ -745,8 +718,8 @@ export function KpTemplate({
         <footer>
           <div className="kp-wrap">
             <div className="kp-logo">bureau <i>X</i></div>
-            <div>architecture &amp; design · простір під ваш спосіб життя</div>
-            <div style={{ marginTop: 6 }}>© 2026 bureau <i>X</i> · 200+ реалізованих проектів</div>
+            <div>{t.footer1}</div>
+            <div style={{ marginTop: 6 }}>© 2026 bureau <i>X</i> · {t.footer2}</div>
           </div>
         </footer>
 

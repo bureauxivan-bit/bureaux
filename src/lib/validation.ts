@@ -67,6 +67,7 @@ export const kpProposalSchema = z.object({
   introText: z.string().optional().nullable(),
   validDays: z.coerce.number().int().min(1).max(365).default(14),
   status: z.enum(['draft', 'sent', 'viewed', 'meeting', 'contract', 'declined']).default('draft'),
+  lang: z.enum(['uk', 'en']).default('uk'),
 });
 
 export const settingsSchema = z.object({

@@ -294,6 +294,7 @@ model KpProposal {
   introText          String?
   validDays          Int       @default(14)
   status             String    @default("draft")
+  lang               String    @default("uk")
   viewCount          Int       @default(0)
   firstViewedAt      DateTime?
   ctaClickedAt       DateTime?

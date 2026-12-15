@@ -2,17 +2,17 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { coverUrl } from '@/lib/data';
-import { CATEGORY_LABELS } from '@/lib/constants';
 import { KpTemplate } from '@/components/kp/KpTemplate';
 import { deriveServices } from '@/lib/kp-services';
+import { KP_STRINGS, normalizeLang } from '@/components/kp/kp-i18n';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: { code: string } }): Promise<Metadata> {
   const p = await prisma.kpProposal.findUnique({ where: { code: params.code } });
-  if (!p) return { title: 'Пропозиція не знайдена' };
+  if (!p) return { title: KP_STRINGS.uk.notFound };
   return {
-    title: `КП для ${p.clientName} · bureau X`,
+    title: KP_STRINGS[normalizeLang(p.lang)].metaTitle(p.clientName),
     robots: { index: false, follow: false },
   };
 }
@@ -20,6 +20,8 @@ export async function generateMetadata({ params }: { params: { code: string } })
 export default async function KpPage({ params }: { params: { code: string } }) {
   const proposal = await prisma.kpProposal.findUnique({ where: { code: params.code } });
   if (!proposal) notFound();
+  const lang = normalizeLang(proposal.lang);
+  const t = KP_STRINGS[lang];
 
   const projects = proposal.projectIds.length
     ? await prisma.project.findMany({
@@ -34,7 +36,7 @@ export default async function KpPage({ params }: { params: { code: string } }) {
 
   const cases = orderedProjects.map((p) => ({
     title: p.title,
-    tags: [CATEGORY_LABELS[p.category], p.areaM2 ? `${p.areaM2} м²` : null, p.location]
+    tags: [t.categories[p.category], p.areaM2 ? `${p.areaM2} ${t.m2}` : null, p.location]
       .filter(Boolean)
       .join(' · '),
     description: p.description ?? null,
@@ -69,6 +71,7 @@ export default async function KpPage({ params }: { params: { code: string } }) {
       createdAt={proposal.createdAt.toISOString()}
       cases={cases}
       telegramUrl={telegramUrl}
+      lang={lang}
     />
   );
 }
