@@ -209,6 +209,11 @@ const CSS = `
 
 /* STAGES */
 .kp-page .kp-stages { display: grid; grid-template-columns: repeat(3,1fr); gap: 0; border: 1px solid var(--kp-ls); }
+.kp-page .kp-stages.two { grid-template-columns: repeat(2,1fr); }
+.kp-page .kp-stage-group { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 0 0 16px; }
+.kp-page .kp-stage-group h3 { font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+.kp-page .kp-stage-group span { font-size: 13px; font-weight: 700; color: var(--kp-grey); letter-spacing: .04em; }
+.kp-page .kp-stage-group.next { margin-top: 40px; }
 .kp-page .kp-stage { padding: 28px 26px 32px; border-right: 1px solid var(--kp-line); }
 .kp-page .kp-stage:last-child { border-right: none; }
 .kp-page .kp-stage .stn { font-weight: 800; font-size: 13px; letter-spacing: .14em; margin-bottom: 14px; text-transform: uppercase; }
@@ -295,6 +300,7 @@ const CSS = `
   .kp-page .kp-row.total span:last-child { font-size: 26px; }
   .kp-page section { padding: 60px 0; }
   .kp-page .kp-trust-top { flex-direction: column; align-items: flex-start; }
+  .kp-page .kp-stages.two { grid-template-columns: 1fr; }
 }
 `;
 
@@ -571,10 +577,6 @@ export function KpTemplate({
                   {/* Combo with package discount: subtotal, discount, discounted total */}
                   {pkg && (
                     <>
-                      <div className="kp-row">
-                        <span>Разом окремо</span>
-                        <span>{fmt(pkg.subtotal)}</span>
-                      </div>
                       <div className="kp-row disc">
                         <span>Знижка за пакет архпроєкт + дизайн · {pkg.pct}%</span>
                         <span>−{fmt(pkg.discount)}</span>
@@ -611,10 +613,36 @@ export function KpTemplate({
             <div className="kp-sec-head rv">
               <div>
                 <div className="kp-eye">03 — Як ми працюємо</div>
-                <h2 className="kp-d">Три етапи<br />до результату</h2>
+                <h2 className="kp-d">{archDesignCombo ? 'Етапи' : 'Три етапи'}<br />до результату</h2>
               </div>
               <p className="kp-sec-note">Оплата поетапна — ви платите за зроблене й бачите прогрес на кожному кроці.</p>
             </div>
+            {archDesignCombo && (
+              <>
+                <div className="kp-stage-group rv">
+                  <h3>Архітектурний проєкт</h3>
+                  <span>~8 тижнів · оплата 50% + 50%</span>
+                </div>
+                <div className="kp-stages two">
+                  <div className="kp-stage rv">
+                    <div className="stn">Етап 01</div>
+                    <h4>Планування + ескіз</h4>
+                    <div className="pay">Аванс 50% · на старті робіт</div>
+                    <ul><li>Бриф і технічне завдання</li><li>Планувальне рішення</li><li>Схема генерального плану ділянки</li><li>Візуалізація фасадів</li></ul>
+                  </div>
+                  <div className="kp-stage rv">
+                    <div className="stn">Етап 02</div>
+                    <h4>Проєкт стадії АР</h4>
+                    <div className="pay">50% · після передачі повного комплекту</div>
+                    <ul><li>Фасади, розрізи, план покрівлі</li><li>Вузли та відомості</li><li>Принципові конструктивні рішення</li><li>PDF і вихідні файли DWG / ArchiCAD / Revit</li></ul>
+                  </div>
+                </div>
+                <div className="kp-stage-group next rv">
+                  <h3>Дизайн-проєкт інтер&apos;єру</h3>
+                  <span>оплата 50% + 25% + 25%</span>
+                </div>
+              </>
+            )}
             <div className="kp-stages">
               <div className="kp-stage rv">
                 <div className="stn">Етап 01</div>
