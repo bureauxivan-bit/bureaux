@@ -7,6 +7,8 @@ export const RATES = {
   design: 60,
   architecture: 40,
 };
+/** Author's supervision for turnkey, USD per month (Ivan, 16.12). */
+export const SUPERVISION_MONTHLY = 800;
 /** Architecture + design together. */
 export const PACKAGE_DISCOUNT = 0.1;
 
@@ -40,6 +42,8 @@ export type PriceLine = {
   /** e.g. "від $4 000 до $12 000", "до $6 000", "від $16 000". */
   range: string;
   min: number | null;
+  /** Monthly fee, not a project total: left out of the budget comparison. */
+  monthly?: boolean;
 };
 
 const usd = (n: number) => `$${Math.round(n / 100) * 100}`.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -69,13 +73,23 @@ export function priceLines(service: string, area: string): PriceLine[] {
   const arch = line('Архітектурний проєкт', RATES.architecture, a);
   if (service.startsWith('Архітектурне')) return [arch];
   if (service.startsWith('Поки не')) return [design, arch];
+  if (service.startsWith('Дизайн-проєкт та реалізація')) {
+    return [design, {
+      label: 'Авторський супровід',
+      rate: 'залежно від розміру і типу об’єкта',
+      range: `~$${SUPERVISION_MONTHLY} / місяць`,
+      min: null,
+      monthly: true,
+    }];
+  }
   return [design];
 }
 
 /** True when the chosen budget's ceiling is below the lowest price shown. */
 export function budgetBelowRange(budget: string, lines: PriceLine[]): boolean {
   const cap = BUDGET_MAX[budget];
-  if (cap == null || !lines.length) return false;
-  const floor = Math.min(...lines.map((l) => l.min ?? 0));
+  const totals = lines.filter((l) => !l.monthly);
+  if (cap == null || !totals.length) return false;
+  const floor = Math.min(...totals.map((l) => l.min ?? 0));
   return floor > cap;
 }
