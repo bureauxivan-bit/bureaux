@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PhoneInput } from '@/components/PhoneInput';
 import { trackEvent, trackEventOnce } from '@/lib/track';
-import { BUDGETS, budgetBelowRange, priceLines, PACKAGE_DISCOUNT } from '@/lib/quiz-price';
+import {
+  BUDGETS, budgetBelowRange, priceLines, PACKAGE_DISCOUNT, PACKAGE_SERVICE, showsPackageDiscount,
+} from '@/lib/quiz-price';
 
 // Standalone ad landing quiz (/quiz). Answers are folded into the lead's
 // message (Telegram alert, admin list) and the structured Lead columns
@@ -18,6 +20,7 @@ const PROPERTY = ['Будинок', 'Квартира', 'Комерція'];
 const SERVICES: { label: string; hint: string }[] = [
   { label: 'Дизайн інтер’єру', hint: 'Планування, візуалізації, креслення і специфікація для ремонту' },
   { label: 'Архітектурне проєктування', hint: 'Планування, фасади і креслення будинку' },
+  { label: PACKAGE_SERVICE, hint: 'Будинок від планування до інтер’єру, разом зі знижкою 10%' },
   { label: 'Дизайн-проєкт та реалізація під ключ', hint: 'Проєкт, комплектація і авторський нагляд' },
   { label: 'Поки не визначився(-лася), хочу обговорити можливості', hint: 'Підкажемо, з чого почати' },
 ];
@@ -166,7 +169,7 @@ export function Quiz({ cover, cards = {} }: { cover?: QuizCover | null; cards?: 
   };
 
   const lines = priceLines(a.service, a.area);
-  const lowBudget = budgetBelowRange(a.budget, lines);
+  const lowBudget = budgetBelowRange(a.budget, lines, a.service);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -453,7 +456,9 @@ export function Quiz({ cover, cards = {} }: { cover?: QuizCover | null; cards?: 
                     <p>Реалізація під ключ рахується окремо, після проєкту.</p>
                   )}
                   <p>Вартість залежить від загальної площі й коригується після уточнення деталей.</p>
-                  <p>Архітектура і дизайн разом: знижка {Math.round(PACKAGE_DISCOUNT * 100)}%.</p>
+                  {showsPackageDiscount(a.service) && (
+                    <p>Якщо замовляєте архітектуру і дизайн разом: знижка {Math.round(PACKAGE_DISCOUNT * 100)}%.</p>
+                  )}
                 </div>
                 {lowBudget && (
                   <p className="border-l-2 border-terra pl-4 text-[14px] leading-relaxed text-ink">

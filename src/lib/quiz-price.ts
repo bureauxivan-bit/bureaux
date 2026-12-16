@@ -7,7 +7,7 @@ export const RATES = {
   design: 60,
   architecture: 40,
 };
-/** Author's supervision for turnkey, USD per month (Ivan, 16.12). */
+/** Author's supervision (turnkey, architecture + design), USD per month (Ivan, 16.12). */
 export const SUPERVISION_MONTHLY = 800;
 /** Architecture + design together. */
 export const PACKAGE_DISCOUNT = 0.1;
@@ -39,7 +39,7 @@ export type PriceLine = {
   label: string;
   /** Rate per m², e.g. "~$60 за м²". */
   rate: string;
-  /** e.g. "від $4 000 до $12 000", "до $6 000", "від $16 000". */
+  /** e.g. "~$9 000", "$6 000–12 000", "до $6 000", "$24 000+". */
   range: string;
   min: number | null;
   /** Monthly fee, not a project total: left out of the budget comparison. */
@@ -65,31 +65,45 @@ function line(label: string, rate: number, [aMin, aMax]: [number | null, number 
   return { label, rate: `~$${rate} за м²`, range, min };
 }
 
+const supervision: PriceLine = {
+  label: 'Авторський супровід',
+  rate: 'залежно від розміру і типу об’єкта',
+  range: `~$${SUPERVISION_MONTHLY} / місяць`,
+  min: null,
+  monthly: true,
+};
+
+/** Service option for architecture and design together (house). */
+export const PACKAGE_SERVICE = 'Архітектура + дизайн інтер’єру';
+
 /** Lines to show for the chosen service and area. Empty when area is unknown. */
 export function priceLines(service: string, area: string): PriceLine[] {
   const a = areaRange(area);
   if (!a) return [];
   const design = line('Дизайн-проєкт інтер’єру', RATES.design, a);
   const arch = line('Архітектурний проєкт', RATES.architecture, a);
+  if (service === PACKAGE_SERVICE) return [arch, design, supervision];
   if (service.startsWith('Архітектурне')) return [arch];
   if (service.startsWith('Поки не')) return [design, arch];
-  if (service.startsWith('Дизайн-проєкт та реалізація')) {
-    return [design, {
-      label: 'Авторський супровід',
-      rate: 'залежно від розміру і типу об’єкта',
-      range: `~$${SUPERVISION_MONTHLY} / місяць`,
-      min: null,
-      monthly: true,
-    }];
-  }
+  if (service.startsWith('Дизайн-проєкт та реалізація')) return [design, supervision];
   return [design];
 }
 
+/** The 10% note only makes sense when both architecture and design are shown. */
+export function showsPackageDiscount(service: string): boolean {
+  return service === PACKAGE_SERVICE || service.startsWith('Поки не');
+}
+
 /** True when the chosen budget's ceiling is below the lowest price shown. */
-export function budgetBelowRange(budget: string, lines: PriceLine[]): boolean {
+export function budgetBelowRange(budget: string, lines: PriceLine[], service = ''): boolean {
   const cap = BUDGET_MAX[budget];
   const totals = lines.filter((l) => !l.monthly);
   if (cap == null || !totals.length) return false;
-  const floor = Math.min(...totals.map((l) => l.min ?? 0));
+  const mins = totals.map((l) => l.min ?? 0);
+  // Package: both projects are bought, with the discount; otherwise the
+  // cheapest line shown is the floor.
+  const floor = service === PACKAGE_SERVICE
+    ? mins.reduce((x, y) => x + y, 0) * (1 - PACKAGE_DISCOUNT)
+    : Math.min(...mins);
   return floor > cap;
 }
