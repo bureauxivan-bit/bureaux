@@ -1,9 +1,11 @@
 // Indicative price range shown on the quiz before the contact step. Rates per
 // m² in USD; the exact sum is in the proposal (КП) after a call.
 
+// One rate per service, shown as "від $60 за м²": the total is area x rate, so
+// the proposal after the call usually lands on the same number (Ivan, 16.12).
 export const RATES = {
-  design: [40, 60] as const,
-  architecture: [30, 40] as const,
+  design: 60,
+  architecture: 40,
 };
 /** Architecture + design together. */
 export const PACKAGE_DISCOUNT = 0.1;
@@ -33,7 +35,7 @@ const BUDGET_MAX: Record<string, number | null> = {
 
 export type PriceLine = {
   label: string;
-  /** Rate per m², e.g. "$40–60 за м²". */
+  /** Rate per m², e.g. "від $60 за м²". */
   rate: string;
   /** e.g. "від $4 000 до $12 000", "до $6 000", "від $16 000". */
   range: string;
@@ -48,14 +50,14 @@ function areaRange(area: string): [number | null, number | null] | null {
   return Number.isFinite(n) && n > 0 ? [n, n] : null;
 }
 
-function line(label: string, [lo, hi]: readonly [number, number], [aMin, aMax]: [number | null, number | null]): PriceLine {
-  const min = aMin != null ? aMin * lo : null;
-  const max = aMax != null ? aMax * hi : null;
+function line(label: string, rate: number, [aMin, aMax]: [number | null, number | null]): PriceLine {
+  const min = aMin != null ? aMin * rate : null;
+  const max = aMax != null ? aMax * rate : null;
   const range =
-    min != null && max != null ? `від ${usd(min)} до ${usd(max)}`
+    min != null && max != null ? (min === max ? usd(min) : `від ${usd(min)} до ${usd(max)}`)
     : max != null ? `до ${usd(max)}`
     : `від ${usd(min ?? 0)}`;
-  return { label, rate: `$${lo}–${hi} за м²`, range, min };
+  return { label, rate: `від $${rate} за м²`, range, min };
 }
 
 /** Lines to show for the chosen service and area. Empty when area is unknown. */

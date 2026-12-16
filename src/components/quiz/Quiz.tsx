@@ -452,10 +452,8 @@ export function Quiz({ cover, cards = {} }: { cover?: QuizCover | null; cards?: 
                   {a.service.startsWith('Дизайн-проєкт та реалізація') && (
                     <p>Реалізація під ключ рахується окремо, після проєкту.</p>
                   )}
-                  <p>
-                    Архітектура і дизайн разом: знижка {Math.round(PACKAGE_DISCOUNT * 100)}%.
-                    Точна сума залежить від складу проєкту і складності об’єкта.
-                  </p>
+                  <p>Вартість залежить від загальної площі й коригується після уточнення деталей.</p>
+                  <p>Архітектура і дизайн разом: знижка {Math.round(PACKAGE_DISCOUNT * 100)}%.</p>
                 </div>
                 {lowBudget && (
                   <p className="border-l-2 border-terra pl-4 text-[14px] leading-relaxed text-ink">
@@ -467,7 +465,7 @@ export function Quiz({ cover, cards = {} }: { cover?: QuizCover | null; cards?: 
                   type="button" className={primary}
                   onClick={() => { trackEvent('quiz_cta_exact'); go(CONTACT_STEP); }}
                 >
-                  Отримати точну пропозицію
+                  Отримати точний прорахунок та консультацію
                 </button>
               </div>
             )}
