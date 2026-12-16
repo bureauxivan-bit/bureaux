@@ -9,14 +9,22 @@ import { KYIV_OFFSET_MS } from '@/lib/stats';
 /** Same prefix Quiz.tsx puts at the top of the lead message. */
 export const QUIZ_LEAD_PREFIX = 'Квіз «Безкоштовний розрахунок»';
 
+// Screen order of quiz v2 (Dec 2026). Budget and price screen are new; before
+// that version they read 0, the other steps keep their event names.
 export const QUIZ_STEPS = [
   'Тип нерухомості',
   'Послуга',
   'Площа',
   'Етап об’єкта',
   'Локація',
+  'Бюджет',
   'Побажання',
+  'Орієнтовна вартість',
   'Контакти',
+];
+const STEP_EVENTS = [
+  'quiz_view', 'quiz_step_2', 'quiz_step_3', 'quiz_step_4', 'quiz_step_5',
+  'quiz_budget', 'quiz_step_6', 'quiz_price_shown', 'quiz_step_7',
 ];
 
 export type Period = 'today' | '7d' | '30d' | 'month' | 'all';
@@ -67,7 +75,7 @@ export type QuizAnalytics = {
   hasCampaign: boolean;
 };
 
-const QUIZ_EVENTS = ['quiz_view', 'quiz_step_2', 'quiz_step_3', 'quiz_step_4', 'quiz_step_5', 'quiz_step_6', 'quiz_step_7', 'quiz_lead'];
+const QUIZ_EVENTS = [...STEP_EVENTS, 'quiz_lead'];
 
 type Ev = { name: string; source: string | null; campaign: string | null; createdAt: Date };
 
@@ -147,7 +155,7 @@ export async function getQuizAnalytics(start: Date, end: Date): Promise<QuizAnal
   return {
     landings: visits.length,
     views,
-    steps: [views, ...[2, 3, 4, 5, 6, 7].map((n) => count(`quiz_step_${n}`))],
+    steps: STEP_EVENTS.map((name) => count(name)),
     leadEvents: count('quiz_lead'),
     leads: leadRows.length,
     byChannel: sortRows(byChannel),

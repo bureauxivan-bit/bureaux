@@ -6,18 +6,22 @@ import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PhoneInput } from '@/components/PhoneInput';
 import { trackEvent, trackEventOnce } from '@/lib/track';
+import { BUDGETS, budgetBelowRange, priceLines, PACKAGE_DISCOUNT } from '@/lib/quiz-price';
 
-// Standalone ad landing quiz (/quiz). Questions come from the client brief in
-// Notion. Answers are folded into the lead's message so they show up in the
-// Telegram alert and the admin leads list without a schema change.
+// Standalone ad landing quiz (/quiz). Answers are folded into the lead's
+// message (Telegram alert, admin list) and the structured Lead columns
+// (objectType, service, areaM2, location) — no schema change.
+// v2 (Dec 2026): question on the first screen with photo cards, location as
+// buttons, a budget step and an indicative price screen before contacts.
 
-const PROPERTY = ['Квартира', 'Будинок', 'Комерція'];
-const SERVICES = [
-  'Дизайн інтер’єру',
-  'Архітектурне проєктування',
-  'Дизайн-проєкт та реалізація під ключ',
-  'Поки не визначився(-лася), хочу обговорити можливості',
+const PROPERTY = ['Будинок', 'Квартира', 'Комерція'];
+const SERVICES: { label: string; hint: string }[] = [
+  { label: 'Дизайн інтер’єру', hint: 'Планування, візуалізації, креслення і специфікація для ремонту' },
+  { label: 'Архітектурне проєктування', hint: 'Планування, фасади і креслення будинку' },
+  { label: 'Дизайн-проєкт та реалізація під ключ', hint: 'Проєкт, комплектація і авторський нагляд' },
+  { label: 'Поки не визначився(-лася), хочу обговорити можливості', hint: 'Підкажемо, з чого почати' },
 ];
+const REGIONS = ['Київ', 'Київська обл.', 'Захід України', 'Інша область', 'За кордоном'];
 const STAGES = [
   'Вже маю готову нерухомість',
   'Об’єкт на етапі будівництва',
@@ -34,7 +38,9 @@ type Answers = {
   service: string;
   area: string;
   stage: string;
-  location: string;
+  region: string;
+  city: string;
+  budget: string;
   wishes: string;
   contact: string;
   name: string;
@@ -43,29 +49,46 @@ type Answers = {
 };
 
 const EMPTY: Answers = {
-  property: '', service: '', area: '', stage: '', location: '', wishes: '',
+  property: '', service: '', area: '', stage: '', region: '', city: '', budget: '', wishes: '',
   contact: '', name: '', phone: '', company: '',
 };
 
+// Screens in order. Index 7 is the price screen (not a question), 8 contacts.
 const QUESTIONS = [
   'Який у вас тип нерухомості?',
   'Яка послуга вас цікавить?',
   'Яка площа об’єкта?',
   'На якому етапі зараз ваш об’єкт?',
   'Де знаходиться ваш об’єкт?',
+  'Який бюджет ви плануєте на проєкт?',
   'Чи є у вас побажання або особливі вимоги до майбутнього проєкту?',
+  'Орієнтовна вартість вашого проєкту',
   'Як ми можемо зручно з вами зв’язатися?',
 ];
 const TOTAL = QUESTIONS.length;
+const PRICE_STEP = 7;
+const CONTACT_STEP = 8;
+// Event fired on reaching each screen. Steps 2–7 keep their v1 meaning
+// (service, area, stage, location, wishes, contacts) so December stays
+// comparable; budget and the price screen get their own names.
+const STEP_EVENT = [
+  null, 'quiz_step_2', 'quiz_step_3', 'quiz_step_4', 'quiz_step_5',
+  'quiz_budget', 'quiz_step_6', 'quiz_price_shown', 'quiz_step_7',
+];
+
+const locationText = (a: Answers) => [a.region, a.city.trim()].filter(Boolean).join(', ');
 
 function buildMessage(a: Answers) {
+  const lines = priceLines(a.service, a.area);
   return [
     'Квіз «Безкоштовний розрахунок»',
     `Тип: ${a.property}`,
     `Послуга: ${a.service}`,
     `Площа: ${AREAS.includes(a.area) ? a.area : `${a.area} м²`}`,
     `Етап: ${a.stage}`,
-    `Локація: ${a.location}`,
+    `Локація: ${locationText(a)}`,
+    `Бюджет: ${a.budget}`,
+    ...lines.map((l) => `Показана вилка: ${l.label.toLowerCase()} ${l.range}`),
     a.wishes.trim() ? `Побажання: ${a.wishes.trim()}` : '',
     `Зв’язок: ${a.contact}`,
   ].filter(Boolean).join('\n');
@@ -80,8 +103,10 @@ function isValidPhone(phone: string) {
 }
 
 export type QuizCover = { url: string; caption: string };
+/** Photo per property type for the first-question cards. */
+export type QuizCards = Partial<Record<string, string>>;
 
-export function Quiz({ cover }: { cover?: QuizCover | null }) {
+export function Quiz({ cover, cards = {} }: { cover?: QuizCover | null; cards?: QuizCards }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
@@ -101,12 +126,13 @@ export function Quiz({ cover }: { cover?: QuizCover | null }) {
     setDir(next > step ? 1 : -1);
     setError('');
     setStep(next);
-    // Per-step reach (quiz_step_2 … quiz_step_7) → drop-off funnel in /stats.
-    if (next > step) trackEventOnce(`quiz_step_${next + 1}`);
+    // Per-screen reach → drop-off funnel in /admin/quiz.
+    const ev = STEP_EVENT[next];
+    if (next > step && ev) trackEventOnce(ev);
     window.scrollTo({ top: 0 });
   };
 
-  const pick = (k: 'property' | 'service' | 'stage' | 'contact', v: string) => {
+  const pick = (k: 'property' | 'service' | 'stage' | 'budget' | 'contact', v: string) => {
     set(k, v);
     if (k !== 'contact') setTimeout(() => go(step + 1), 180);
   };
@@ -132,12 +158,15 @@ export function Quiz({ cover }: { cover?: QuizCover | null }) {
   };
 
   const nextFromLocation = () => {
-    if (a.location.trim().length < 2) {
-      setError('Вкажіть місто та країну');
+    if (!a.region) {
+      setError('Оберіть, де знаходиться об’єкт');
       return;
     }
     go(step + 1);
   };
+
+  const lines = priceLines(a.service, a.area);
+  const lowBudget = budgetBelowRange(a.budget, lines);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -156,6 +185,11 @@ export function Quiz({ cover }: { cover?: QuizCover | null }) {
           phone: a.phone.replace(/[^\d+]/g, ''), // "+38067 123 45 67" → "+380671234567"
           type: 'ESTIMATE',
           message: buildMessage(a),
+          objectType: a.property,
+          service: a.service,
+          // Exact only when typed in; a bucket stays in the message text.
+          areaM2: AREAS.includes(a.area) ? undefined : Math.round(Number(a.area.replace(',', '.'))) || undefined,
+          location: locationText(a),
           company: a.company,
         }),
       });
@@ -224,50 +258,22 @@ export function Quiz({ cover }: { cover?: QuizCover | null }) {
 
       <main className="mx-auto w-full max-w-xl flex-1 px-5 pb-16 pt-8">
         {step === 0 && (
-          <div className="mb-6 lg:mb-8">
-            {cover && (
-              <div className="relative -mx-5 -mt-4 mb-5 h-[38svh] min-h-[280px] overflow-hidden bg-coal sm:mx-0 lg:hidden">
-                <Image
-                  src={cover.url} alt={cover.caption} fill priority sizes="100vw"
-                  className="object-cover object-[50%_60%]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
-                <div className="absolute inset-x-5 bottom-5">
-                  <p className="mb-2.5 text-[10px] uppercase tracking-[0.28em] text-paper/70">
-                    {cover.caption}
-                  </p>
-                  <h1 className="display-xl text-[28px] leading-[1.08] text-paper">
-                    Отримайте безкоштовний розрахунок вартості вашого проєкту
-                  </h1>
-                </div>
-              </div>
-            )}
-            <h1 className={`display-xl text-[32px] leading-[1.08] sm:text-[40px] ${cover ? 'hidden lg:block' : ''}`}>
-              Отримайте безкоштовний розрахунок вартості вашого проєкту
+          <div className="mb-5 lg:mb-8">
+            <h1 className="display-xl text-[28px] leading-[1.08] sm:text-[40px]">
+              Дізнайтеся вартість проєкту за 1 хвилину
             </h1>
-            <p className={`text-[15px] leading-relaxed text-muted ${cover ? 'lg:mt-4' : 'mt-4'}`}>
-              Дайте відповідь на кілька запитань, щоб ми краще зрозуміли ваш запит
-              і могли підготувати для вас індивідуальну пропозицію.
+            <p className="mt-3 text-[15px] leading-relaxed text-muted lg:mt-4">
+              8 коротких питань. У кінці покажемо орієнтовну вартість вашого проєкту.
             </p>
-            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-4 text-sm lg:mt-6 lg:gap-y-3 lg:pt-5">
+            <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
               <span>
-                <span className="font-display text-xl font-light text-ink">100+</span>
-                <span className="ml-1.5 text-muted">проєктів</span>
+                <span className="font-display text-base font-light text-ink">100+</span> проєктів
               </span>
-              <span className="flex items-center gap-2 text-muted">
+              <span className="flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-terra" aria-hidden="true" />
-                Відповімо протягом 5 хв
+                Відповідаємо протягом години в робочий час
               </span>
-              <a
-                href="/projects"
-                target="_blank"
-                rel="noopener"
-                onClick={() => trackEvent('cta_projects')}
-                className="inline-flex items-center gap-2 border border-ink px-4 py-2.5 text-[11px] uppercase tracking-widest text-ink transition-colors [@media(hover:hover)]:hover:bg-ink [@media(hover:hover)]:hover:text-paper"
-              >
-                Переглянути проєкти <span aria-hidden="true">→</span>
-              </a>
-            </div>
+            </p>
           </div>
         )}
 
@@ -280,28 +286,47 @@ export function Quiz({ cover }: { cover?: QuizCover | null }) {
             exit={{ opacity: 0, x: dir * -24 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
           >
-            {step === TOTAL - 1 && (
+            {step === CONTACT_STEP && (
               <p className="eyebrow mb-4">Контактна інформація</p>
             )}
-            <h2 className="mb-6 text-xl font-normal leading-snug sm:text-2xl">
+            <h2 className="mb-5 text-xl font-normal leading-snug sm:mb-6 sm:text-2xl">
               {QUESTIONS[step]}
             </h2>
 
             {step === 0 && (
-              <div className="space-y-2.5">
-                {PROPERTY.map((o) => (
-                  <button key={o} type="button" aria-pressed={a.property === o} className={chip(a.property === o)} onClick={() => pick('property', o)}>
-                    {o}
-                  </button>
-                ))}
+              <div className="grid grid-cols-3 gap-2.5">
+                {PROPERTY.map((o) => {
+                  const img = cards[o];
+                  const active = a.property === o;
+                  return (
+                    <button
+                      key={o} type="button" aria-pressed={active}
+                      onClick={() => pick('property', o)}
+                      className={`group overflow-hidden border text-left transition-colors ${
+                        active ? 'border-ink bg-ink text-paper' : 'border-ink/15 text-ink [@media(hover:hover)]:hover:border-ink/50'
+                      }`}
+                    >
+                      <span className="relative block aspect-[3/4] w-full bg-coal">
+                        {img && (
+                          <Image
+                            src={img} alt="" fill sizes="(min-width: 1024px) 180px, 33vw"
+                            priority className="object-cover transition-transform duration-500 [@media(hover:hover)]:group-hover:scale-[1.03]"
+                          />
+                        )}
+                      </span>
+                      <span className="block px-3 py-3 text-[14px] sm:text-[15px]">{o}</span>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             {step === 1 && (
               <div className="space-y-2.5">
                 {SERVICES.map((o) => (
-                  <button key={o} type="button" aria-pressed={a.service === o} className={chip(a.service === o)} onClick={() => pick('service', o)}>
-                    {o}
+                  <button key={o.label} type="button" aria-pressed={a.service === o.label} className={chip(a.service === o.label)} onClick={() => pick('service', o.label)}>
+                    <span className="block">{o.label}</span>
+                    <span className={`mt-1 block text-[13px] ${a.service === o.label ? 'text-paper/70' : 'text-muted'}`}>{o.hint}</span>
                   </button>
                 ))}
               </div>
@@ -357,15 +382,25 @@ export function Quiz({ cover }: { cover?: QuizCover | null }) {
 
             {step === 4 && (
               <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-2.5">
+                  {REGIONS.map((o) => (
+                    <button
+                      key={o} type="button" aria-pressed={a.region === o}
+                      className={`${chip(a.region === o)} ${o === REGIONS[REGIONS.length - 1] ? 'col-span-2' : ''}`}
+                      onClick={() => set('region', o)}
+                    >
+                      {o}
+                    </button>
+                  ))}
+                </div>
                 <input
-                  autoFocus
                   className={field}
-                  placeholder="Місто, країна"
-                  aria-label="Місто та країна"
+                  placeholder="Місто або село (необов’язково)"
+                  aria-label="Місто або село"
                   autoComplete="address-level2"
-                  value={a.location}
-                  maxLength={120}
-                  onChange={(e) => set('location', e.target.value)}
+                  value={a.city}
+                  maxLength={80}
+                  onChange={(e) => set('city', e.target.value)}
                   onKeyDown={onEnter(nextFromLocation)}
                 />
                 <button type="button" className={primary} onClick={nextFromLocation}>Далі</button>
@@ -373,13 +408,23 @@ export function Quiz({ cover }: { cover?: QuizCover | null }) {
             )}
 
             {step === 5 && (
+              <div className="space-y-2.5">
+                {BUDGETS.map((o) => (
+                  <button key={o} type="button" aria-pressed={a.budget === o} className={chip(a.budget === o)} onClick={() => pick('budget', o)}>
+                    {o}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {step === 6 && (
               <div className="space-y-4">
                 <textarea
                   autoFocus
                   rows={5}
                   aria-label="Побажання до проєкту"
                   className={`${field} resize-none`}
-                  placeholder="Стиль, кількість кімнат, терміни, бюджет — усе, що важливо (необов’язково)"
+                  placeholder="Стиль, кількість кімнат, терміни: усе, що важливо (необов’язково)"
                   value={a.wishes}
                   maxLength={1000}
                   onChange={(e) => set('wishes', e.target.value)}
@@ -390,7 +435,44 @@ export function Quiz({ cover }: { cover?: QuizCover | null }) {
               </div>
             )}
 
-            {step === 6 && (
+            {step === PRICE_STEP && (
+              <div className="space-y-5">
+                {lines.length ? (
+                  <div className="divide-y divide-line border border-ink/15">
+                    {lines.map((l) => (
+                      <div key={l.label} className="px-5 py-4">
+                        <p className="text-sm text-muted">{l.label}</p>
+                        <p className="mt-1 font-display text-[26px] font-light leading-tight text-ink sm:text-[30px]">{l.range}</p>
+                        <p className="mt-1 text-[13px] text-muted">{l.rate}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+                <div className="space-y-2 text-[14px] leading-relaxed text-muted">
+                  {a.service.startsWith('Дизайн-проєкт та реалізація') && (
+                    <p>Реалізація під ключ рахується окремо, після проєкту.</p>
+                  )}
+                  <p>
+                    Архітектура і дизайн разом: знижка {Math.round(PACKAGE_DISCOUNT * 100)}%.
+                    Точна сума залежить від складу проєкту і складності об’єкта.
+                  </p>
+                </div>
+                {lowBudget && (
+                  <p className="border-l-2 border-terra pl-4 text-[14px] leading-relaxed text-ink">
+                    Ваш бюджет нижчий за орієнтовну вартість. Можемо запропонувати скорочений склад
+                    проєкту, обговоримо це під час дзвінка.
+                  </p>
+                )}
+                <button
+                  type="button" className={primary}
+                  onClick={() => { trackEvent('quiz_cta_exact'); go(CONTACT_STEP); }}
+                >
+                  Отримати точну пропозицію
+                </button>
+              </div>
+            )}
+
+            {step === CONTACT_STEP && (
               <form onSubmit={submit} noValidate className="space-y-6">
                 <div className="grid grid-cols-3 gap-2">
                   {CONTACT.map((o) => (
@@ -430,9 +512,14 @@ export function Quiz({ cover }: { cover?: QuizCover | null }) {
 
                 {error && <p className="text-sm text-terra">{error}</p>}
 
-                <button type="submit" disabled={submitting} className={primary}>
-                  {submitting ? 'Надсилаємо…' : 'Отримати розрахунок'}
-                </button>
+                <div>
+                  <button type="submit" disabled={submitting} className={primary}>
+                    {submitting ? 'Надсилаємо…' : 'Надіслати заявку'}
+                  </button>
+                  <p className="mt-3 text-center text-[13px] text-ink/80">
+                    Зв’яжемося протягом години в робочий час.
+                  </p>
+                </div>
                 <p className="text-center text-[11px] leading-relaxed text-muted">
                   Натискаючи кнопку, ви погоджуєтеся з{' '}
                   <a href="/privacy" target="_blank" className="underline underline-offset-2">політикою конфіденційності</a>.
@@ -440,7 +527,7 @@ export function Quiz({ cover }: { cover?: QuizCover | null }) {
               </form>
             )}
 
-            {error && step !== 6 && <p className="mt-3 text-sm text-terra">{error}</p>}
+            {error && step !== CONTACT_STEP && <p className="mt-3 text-sm text-terra">{error}</p>}
           </motion.div>
         </AnimatePresence>
 

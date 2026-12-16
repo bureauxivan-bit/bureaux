@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { IS_PREVIEW } from '@/lib/env';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -7,6 +8,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // Public beacon endpoint (sendBeacon can't attach auth headers), so the
 // payload is validated hard and writes are rate-limited per IP.
 export async function POST(req: NextRequest) {
+  // Preview deployments share the production DB: keep their test traffic out of analytics.
+  if (IS_PREVIEW) return Response.json({ ok: true });
   const ip = clientIp(req);
   const limited = rateLimit(`engagement:${ip}`, 30, 60_000);
   if (!limited.ok) return Response.json({ ok: true });

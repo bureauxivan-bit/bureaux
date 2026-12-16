@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { IS_PREVIEW } from '@/lib/env';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 
 // Only known event names are stored, so a public beacon endpoint can't be
@@ -11,9 +12,13 @@ const ALLOWED = new Set([
   // /quiz ad landing: open → reach of each step → submitted
   'quiz_view', 'quiz_step_2', 'quiz_step_3', 'quiz_step_4', 'quiz_step_5',
   'quiz_step_6', 'quiz_step_7', 'quiz_lead',
+  // quiz v2: budget step, price screen shown, "get exact proposal" clicked
+  'quiz_budget', 'quiz_price_shown', 'quiz_cta_exact',
 ]);
 
 export async function POST(req: NextRequest) {
+  // Preview deployments share the production DB: keep their test traffic out of analytics.
+  if (IS_PREVIEW) return Response.json({ ok: true });
   const ip = clientIp(req);
   const limited = rateLimit(`event:${ip}`, 40, 60_000);
   if (!limited.ok) return Response.json({ ok: true });

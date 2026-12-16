@@ -9,6 +9,11 @@ export const leadSchema = z.object({
   email: z.string().trim().email('Невірний email').max(200).optional().or(z.literal('')),
   message: z.string().trim().max(2000).optional().or(z.literal('')),
   type: z.enum(['ESTIMATE', 'CONSULT', 'GENERAL']).default('GENERAL'),
+  // Structured answers (quiz) → the Lead columns of the same name.
+  objectType: z.string().trim().max(60).optional(),
+  service: z.string().trim().max(120).optional(),
+  areaM2: z.number().int().positive().max(100000).optional(),
+  location: z.string().trim().max(200).optional(),
   // Honeypot — must stay empty. Bots fill it.
   company: z.string().max(0).optional().or(z.literal('')),
 });

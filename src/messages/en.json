@@ -180,7 +180,10 @@
     "submit": "Send request",
     "privacyNote": "By clicking the button you agree to the privacy policy.",
     "genericError": "Something went wrong. Please try again.",
-    "genericErrorShort": "Error"
+    "genericErrorShort": "Error",
+    "adTitle": "Find out your project cost in 1 minute",
+    "adText": "8 short questions, then we show an indicative price.",
+    "adCta": "Calculate the cost"
   },
   "leadModal": {
     "close": "Close",

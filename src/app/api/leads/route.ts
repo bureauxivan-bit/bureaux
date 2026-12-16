@@ -5,6 +5,7 @@ import { notifyTelegram, type LeadContext } from '@/lib/telegram';
 import { lookupGeo } from '@/lib/geo';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { recordStatusChange } from '@/lib/leads';
+import { IS_PREVIEW } from '@/lib/env';
 
 export async function POST(req: NextRequest) {
   const ip = clientIp(req);
@@ -24,21 +25,39 @@ export async function POST(req: NextRequest) {
   // Honeypot: silently accept but do nothing (do not tip off bots).
   if (parsed.data.company) return Response.json({ ok: true });
 
+  // Preview deployments share the production DB and Telegram chat: a test
+  // submission there must not become a real lead.
+  if (IS_PREVIEW) return Response.json({ ok: true, preview: true });
+
+  const ctx = await leadContext(req, ip);
+  // Keep the ad source on the lead itself (not only in the Telegram alert),
+  // so per-campaign feedback can be read from the leads table later.
+  const attribution = [
+    ctx.channel ? `Канал: ${ctx.channel}` : '',
+    ctx.campaign ? `Кампанія: ${ctx.campaign}` : '',
+  ].filter(Boolean).join('\n');
+  const message = [parsed.data.message, attribution].filter(Boolean).join('\n') || null;
+
   const lead = await prisma.lead.create({
     data: {
       source: 'site',
       name: parsed.data.name,
       phone: parsed.data.phone,
       email: parsed.data.email || null,
-      message: parsed.data.message || null,
+      message,
       type: parsed.data.type,
       clientName: parsed.data.name,
+      objectType: parsed.data.objectType || null,
+      service: parsed.data.service || null,
+      areaM2: parsed.data.areaM2 ?? null,
+      location: parsed.data.location || null,
       status: 'new',
     },
   });
 
   await recordStatusChange(lead.id, 'new');
-  await notifyTelegram(lead, await leadContext(req, ip));
+  // The Telegram alert already shows channel and campaign as their own lines.
+  await notifyTelegram({ ...lead, message: parsed.data.message || null }, ctx);
 
   return Response.json({ ok: true });
 }

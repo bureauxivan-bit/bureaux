@@ -1,0 +1,78 @@
+// Indicative price range shown on the quiz before the contact step. Rates per
+// m² in USD; the exact sum is in the proposal (КП) after a call.
+
+export const RATES = {
+  design: [40, 60] as const,
+  architecture: [30, 40] as const,
+};
+/** Architecture + design together. */
+export const PACKAGE_DISCOUNT = 0.1;
+
+export const AREA_BUCKETS: Record<string, [number | null, number | null]> = {
+  'до 100 м²': [null, 100],
+  '100–200 м²': [100, 200],
+  '200–400 м²': [200, 400],
+  '400+ м²': [400, null],
+};
+
+export const BUDGETS = [
+  'до $3 000',
+  '$3 000–6 000',
+  '$6 000–10 000',
+  'понад $10 000',
+  'Ще не знаю',
+];
+/** Upper end of each budget option, null = no ceiling / unknown. */
+const BUDGET_MAX: Record<string, number | null> = {
+  'до $3 000': 3000,
+  '$3 000–6 000': 6000,
+  '$6 000–10 000': 10000,
+  'понад $10 000': null,
+  'Ще не знаю': null,
+};
+
+export type PriceLine = {
+  label: string;
+  /** Rate per m², e.g. "$40–60 за м²". */
+  rate: string;
+  /** e.g. "від $4 000 до $12 000", "до $6 000", "від $16 000". */
+  range: string;
+  min: number | null;
+};
+
+const usd = (n: number) => `$${Math.round(n / 100) * 100}`.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+function areaRange(area: string): [number | null, number | null] | null {
+  if (AREA_BUCKETS[area]) return AREA_BUCKETS[area];
+  const n = Number(area.replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? [n, n] : null;
+}
+
+function line(label: string, [lo, hi]: readonly [number, number], [aMin, aMax]: [number | null, number | null]): PriceLine {
+  const min = aMin != null ? aMin * lo : null;
+  const max = aMax != null ? aMax * hi : null;
+  const range =
+    min != null && max != null ? `від ${usd(min)} до ${usd(max)}`
+    : max != null ? `до ${usd(max)}`
+    : `від ${usd(min ?? 0)}`;
+  return { label, rate: `$${lo}–${hi} за м²`, range, min };
+}
+
+/** Lines to show for the chosen service and area. Empty when area is unknown. */
+export function priceLines(service: string, area: string): PriceLine[] {
+  const a = areaRange(area);
+  if (!a) return [];
+  const design = line('Дизайн-проєкт інтер’єру', RATES.design, a);
+  const arch = line('Архітектурний проєкт', RATES.architecture, a);
+  if (service.startsWith('Архітектурне')) return [arch];
+  if (service.startsWith('Поки не')) return [design, arch];
+  return [design];
+}
+
+/** True when the chosen budget's ceiling is below the lowest price shown. */
+export function budgetBelowRange(budget: string, lines: PriceLine[]): boolean {
+  const cap = BUDGET_MAX[budget];
+  if (cap == null || !lines.length) return false;
+  const floor = Math.min(...lines.map((l) => l.min ?? 0));
+  return floor > cap;
+}

@@ -16,6 +16,22 @@ const DONE_KEY = 'bx_lead_done';          // never nag someone who converted
 const DISMISS_DAYS = 3;
 const ELIGIBLE_MS = 25_000;   // "engaged enough to ask" threshold
 const HARD_MS = 50_000;       // fallback if no exit signal fires
+// Paid traffic: leads from this short form rarely pick up the phone, so people
+// who came from an ad are sent to the full /quiz instead (Dec 2026 lead review).
+const AD_KEY = 'bx_from_ad';
+const AD_PARAM = /^(utm_|fbclid|gclid|gbraid|wbraid|gad_)/;
+
+function detectAdTraffic(): boolean {
+  try {
+    if (sessionStorage.getItem(AD_KEY)) return true;
+    const params = new URLSearchParams(window.location.search);
+    if ([...params.keys()].some((k) => AD_PARAM.test(k))) {
+      sessionStorage.setItem(AD_KEY, '1');
+      return true;
+    }
+  } catch {}
+  return false;
+}
 
 export function LeadPopup() {
   const t = useTranslations('leadPopup');
@@ -32,7 +48,10 @@ export function LeadPopup() {
   const [phone, setPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [fromAd, setFromAd] = useState(false);
   const eligible = useRef(false);
+  // Runs on the landing page, while the ad's URL parameters are still there.
+  useEffect(() => { setFromAd(detectAdTraffic()); }, []);
   const shownRef = useRef(false);
 
   const show = useCallback(() => {
@@ -159,7 +178,22 @@ export function LeadPopup() {
               ×
             </button>
 
-            {step < 3 ? (
+            {fromAd && step === 0 ? (
+              <>
+                <p className="eyebrow mb-3">BUREAUX</p>
+                <h3 className="display-xl text-2xl leading-tight">
+                  {t('adTitle')}
+                </h3>
+                <p className="mb-6 mt-2 text-sm text-muted">{t('adText')}</p>
+                <a
+                  href="/quiz"
+                  onClick={() => { trackEvent('popup_start'); close(); }}
+                  className="block w-full bg-ink px-6 py-3.5 text-center text-xs font-normal uppercase tracking-widest text-paper transition-opacity hover:opacity-85"
+                >
+                  {t('adCta')}
+                </a>
+              </>
+            ) : step < 3 ? (
               <>
                 <p className="eyebrow mb-3">BUREAUX</p>
                 <h3 className="display-xl text-2xl leading-tight">
