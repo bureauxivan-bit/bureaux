@@ -1,14 +1,16 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { IS_PREVIEW } from '@/lib/env';
+import { POPUP_ANSWERS } from '@/lib/popup-answers';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 
 // Only known event names are stored, so a public beacon endpoint can't be
 // used to flood the table with arbitrary strings.
-const ALLOWED = new Set([
+const ALLOWED = new Set<string>([
   'cta_estimate', 'cta_consult', 'cta_projects', 'lead_submitted',
   'contact_open', 'contact_telegram', 'contact_instagram', 'contact_phone',
   'popup_shown', 'popup_start', 'popup_lead',
+  ...POPUP_ANSWERS.map((a) => a.event as string),
   // /quiz ad landing: open → reach of each step → submitted
   'quiz_view', 'quiz_step_2', 'quiz_step_3', 'quiz_step_4', 'quiz_step_5',
   'quiz_step_6', 'quiz_step_7', 'quiz_lead',

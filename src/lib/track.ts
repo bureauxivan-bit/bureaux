@@ -5,6 +5,9 @@ type Params = Record<string, string | number | boolean>;
 
 export function trackEvent(name: string, params: Params = {}) {
   if (typeof window === 'undefined') return;
+  // Preview deployments: test taps must not reach the real GA / Meta reports
+  // (our own endpoint drops them on the server).
+  if (window.location.hostname.endsWith('.vercel.app')) return;
   const w = window as unknown as {
     gtag?: (...a: unknown[]) => void;
     dataLayer?: unknown[];

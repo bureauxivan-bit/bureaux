@@ -4,6 +4,8 @@ import { DIRECT } from '@/lib/source';
 import {
   getQuizAnalytics, parsePeriod, periodRange, PERIODS, QUIZ_STEPS, type Row,
 } from '@/lib/quiz-stats';
+import { getPopupAnswers, type PopupRow } from '@/lib/popup-stats';
+import { POPUP_ANSWERS } from '@/lib/popup-answers';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Квіз — аналітика' };
@@ -26,7 +28,7 @@ export default async function QuizAnalyticsPage({
 }) {
   const period = parsePeriod(searchParams.period);
   const { start, end } = periodRange(period);
-  const a = await getQuizAnalytics(start, end);
+  const [a, popup] = await Promise.all([getQuizAnalytics(start, end), getPopupAnswers(start, end)]);
 
   const base = a.steps[0];
   // Bars share one scale so drop-off between rows is read by length.
@@ -168,6 +170,14 @@ export default async function QuizAnalyticsPage({
         )}
       </Section>
 
+      <Section title="Поп-ап «Що вас привело до нас?»: відповіді за каналом">
+        <PopupTable rows={popup.byChannel} total={popup.total} first="Канал" />
+      </Section>
+
+      <Section title="Поп-ап: відповіді за рекламною кампанією">
+        <PopupTable rows={popup.byCampaign} total={popup.total} first="Кампанія" />
+      </Section>
+
       <div className="mt-10 space-y-1.5 text-xs leading-relaxed text-paper/40">
         <p>
           <b>Перехід</b> — перша сторінка 30-хвилинної сесії була /quiz (боти й скрапери відсіяні).
@@ -230,6 +240,36 @@ function BreakdownTable({
             <td className="px-5 py-2.5 text-right tabular-nums">{r.leads}</td>
             {withLandings && <td className="px-5 py-2.5 text-right tabular-nums text-paper/70">{pct(r.leads, r.landings)}</td>}
             <td className="px-5 py-2.5 text-right tabular-nums text-paper/70">{pct(r.leads, r.views)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function PopupTable({ rows, total, first }: { rows: PopupRow[]; total: PopupRow; first: string }) {
+  if (!rows.length) return <Empty />;
+  return (
+    <table className="w-full min-w-[640px] text-sm">
+      <thead>
+        <tr className="text-left text-xs text-paper/40">
+          <th className="px-5 py-2 font-normal">{first}</th>
+          <th className="px-5 py-2 text-right font-normal">Відповідей</th>
+          {POPUP_ANSWERS.map((x) => (
+            <th key={x.key} className="px-5 py-2 text-right font-normal">{x.label}</th>
+          ))}
+          <th className="px-5 py-2 text-right font-normal">Частка «планують»</th>
+        </tr>
+      </thead>
+      <tbody>
+        {[...rows, total].map((r) => (
+          <tr key={r.key} className="border-t border-paper/10">
+            <td className="max-w-[28rem] truncate px-5 py-2.5" title={r.key}>{r.key}</td>
+            <td className="px-5 py-2.5 text-right tabular-nums">{r.total}</td>
+            {r.counts.map((n, i) => (
+              <td key={POPUP_ANSWERS[i].key} className="px-5 py-2.5 text-right tabular-nums">{n}</td>
+            ))}
+            <td className="px-5 py-2.5 text-right tabular-nums text-paper/70">{pct(r.counts[0], r.total)}</td>
           </tr>
         ))}
       </tbody>

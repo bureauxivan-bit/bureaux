@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { channelLabel } from '@/lib/source';
+import { POPUP_ANSWERS } from '@/lib/popup-answers';
 
 export const MONTH_NAMES = [
   'січень', 'лютий', 'березень', 'квітень', 'травень', 'червень',
@@ -63,7 +64,15 @@ async function buildFunnel(start: Date, end: Date, visits: number): Promise<stri
     `Кліки «Переглянути проєкти»: ${projects}${pct(projects)}`,
   ];
   if (messenger > 0) lines.push(`Кліки в месенджер: ${messenger}${pct(messenger)}`);
-  if (popupShown > 0) lines.push(`Спливне вікно: показів ${popupShown} → заявок ${popupLead}`);
+  if (popupShown > 0) {
+    const answers = POPUP_ANSWERS.map((a) => ({ label: a.label, n: total(a.event) })).filter((a) => a.n > 0);
+    const answered = answers.reduce((sum, a) => sum + a.n, 0);
+    lines.push(
+      `Спливне вікно: показів ${popupShown} → відповідей ${answered}` +
+        (popupLead > 0 ? `, заявок ${popupLead}` : ''),
+    );
+    if (answered > 0) lines.push(answers.map((a) => `${a.label}: ${a.n}`).join(' · '));
+  }
   if (quizView > 0) {
     // Where ad traffic drops off: how many reached each step of /quiz.
     const steps = [2, 3, 4, 5, 6, 7].map((n) => total(`quiz_step_${n}`));
