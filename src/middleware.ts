@@ -52,7 +52,7 @@ function isTrackedPath(pathname: string): boolean {
   return TRACKED_PREFIXES.some((x) => p === x || p.startsWith(`${x}/`));
 }
 
-// Routes that live outside the [locale] tree (src/app/(internal)) — the intl
+// Routes that live outside the [locale] tree (src/app/(internal), src/app/(admin)) — the intl
 // middleware must not rewrite them to /uk/... or they would 404.
 const NON_LOCALIZED_PREFIXES = ['/admin', '/miy-proekt', '/kp', '/login', '/register', '/quiz'];
 

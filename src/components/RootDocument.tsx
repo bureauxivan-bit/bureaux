@@ -28,20 +28,24 @@ const body = localFont({
   display: 'swap',
 });
 
-/** Shared <html>/<body> shell used by both root layouts ([locale] and
- *  (internal)) — Next.js requires each root layout to render html/body, and
- *  the analytics stack must stay identical between them. */
+/** Shared <html>/<body> shell used by the root layouts ([locale], (internal)
+ *  and (admin)) — Next.js requires each root layout to render html/body, and
+ *  the analytics stack must stay identical between the public ones.
+ *  `trackers={false}` (admin) leaves out Google, Meta, Clarity and Plausible;
+ *  only Vercel's cookieless page counter stays. */
 export function RootDocument({
   locale,
   children,
+  trackers = true,
 }: {
   locale: string;
   children: React.ReactNode;
+  trackers?: boolean;
 }) {
   const plausible = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN;
   return (
     <html lang={locale} className={`${display.variable} ${body.variable}`}>
-      <head>
+      {trackers && <head>
         {/* Google Tag Manager */}
         <Script id="gtm" strategy="afterInteractive">{`
           (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -58,8 +62,9 @@ export function RootDocument({
             y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
           })(window,document,"clarity","script","xaze6rne4c");
         `}</Script>
-      </head>
+      </head>}
       <body>
+        {trackers && <>
         {/* Google Tag Manager (noscript) */}
         <noscript>
           <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-N2WQQPFL"
@@ -96,6 +101,7 @@ export function RootDocument({
             src="https://www.facebook.com/tr?id=438208975362673&ev=PageView&noscript=1"
           />
         </noscript>
+        </>}
         <SmoothScroll />
         <CustomCursor />
         {children}

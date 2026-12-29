@@ -3,7 +3,7 @@ import { RootDocument } from '@/components/RootDocument';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://bureaux.com.ua';
 
-// Admin panel, client dashboard and KP proposals are Ukrainian-only —
+// Client dashboard, KP proposals and the quiz are Ukrainian-only —
 // they live outside the [locale] tree and never get an /en variant.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
