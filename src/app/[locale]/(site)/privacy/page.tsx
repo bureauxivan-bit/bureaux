@@ -1,40 +1,82 @@
 import { unstable_setRequestLocale } from 'next-intl/server';
 import type { Metadata } from 'next';
 import { seoAlternates } from '@/i18n/seo';
+import { getSettings } from '@/lib/data';
+import { PRIVACY_UPDATED, privacyCopy, type PrivacyBlock, type PrivacyCopy } from '@/lib/privacy';
+import type { Settings } from '@/lib/types';
 
-const COPY = {
-  uk: {
-    title: 'Політика конфіденційності',
-    text: 'Тут описується, як bureau x збирає та обробляє персональні дані, надіслані через форми сайту. Відредагуйте цей текст відповідно до вимог законодавства.',
-  },
-  en: {
-    title: 'Privacy Policy',
-    text: 'This page describes how bureau x collects and processes personal data submitted through the site forms. Edit this text to match applicable legal requirements.',
-  },
-} as const;
-
-function copyFor(locale: string) {
-  return locale === 'en' ? COPY.en : COPY.uk;
-}
+export const revalidate = 60; // contacts come from the admin settings
 
 export function generateMetadata({
   params: { locale },
 }: {
   params: { locale: string };
 }): Metadata {
-  const c = copyFor(locale);
-  return { title: c.title, alternates: seoAlternates('/privacy', locale) };
+  const c = privacyCopy(locale);
+  return { title: c.title, description: c.description, alternates: seoAlternates('/privacy', locale) };
 }
 
-export default function Privacy({ params: { locale } }: { params: { locale: string } }) {
+function BlockView({ block, copy, settings }: { block: PrivacyBlock; copy: PrivacyCopy; settings: Settings }) {
+  switch (block.type) {
+    case 'h3':
+      return <h3 className="mt-8 text-base font-medium">{block.text}</h3>;
+    case 'p':
+      return <p className="mt-4 text-base leading-relaxed text-ink/80">{block.text}</p>;
+    case 'ul':
+      return (
+        <ul className="mt-4 list-disc space-y-2 pl-5 text-base leading-relaxed text-ink/80">
+          {block.items.map((it, i) => (
+            <li key={i}>
+              {it.term && <span className="font-medium text-ink">{it.term} </span>}
+              {it.text}
+            </li>
+          ))}
+        </ul>
+      );
+    case 'contacts':
+      return (
+        <address className="mt-4 space-y-1 text-base not-italic leading-relaxed text-ink/80">
+          {settings.address && <p>{copy.labels.address}: {settings.address}</p>}
+          {settings.email && (
+            <p>
+              {copy.labels.email}:{' '}
+              <a href={`mailto:${settings.email}`} className="underline decoration-ink/30 underline-offset-4 hover:decoration-ink">{settings.email}</a>
+            </p>
+          )}
+          {settings.phone && (
+            <p>
+              {copy.labels.phone}:{' '}
+              <a href={`tel:${settings.phone.replace(/\s/g, '')}`} className="underline decoration-ink/30 underline-offset-4 hover:decoration-ink">{settings.phone}</a>
+            </p>
+          )}
+        </address>
+      );
+  }
+}
+
+export default async function Privacy({ params: { locale } }: { params: { locale: string } }) {
   unstable_setRequestLocale(locale);
-  const c = copyFor(locale);
+  const c = privacyCopy(locale);
+  const settings = await getSettings();
+  const updated = new Date(PRIVACY_UPDATED).toLocaleDateString(locale === 'en' ? 'en-GB' : 'uk-UA', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+  });
+
   return (
-    <div className="container-wide max-w-3xl pb-28 pt-36">
-      <h1 className="display-xl text-4xl">{c.title}</h1>
-      <p className="mt-6 text-muted">
-        {c.text}
-      </p>
+    <div className="container-wide pb-28 pt-36">
+      <div className="max-w-2xl">
+        <h1 className="display-xl text-[clamp(2rem,5vw,3.5rem)]">{c.title}</h1>
+        <p className="mt-4 text-xs text-muted">
+          {c.updated} <time dateTime={PRIVACY_UPDATED}>{updated}</time>
+        </p>
+        <p className="mt-8 text-lg leading-relaxed">{c.lede}</p>
+        {c.sections.map((s) => (
+          <section key={s.title}>
+            <h2 className="display-xl mb-5 mt-14 text-[clamp(1.4rem,3vw,2.2rem)]">{s.title}</h2>
+            {s.blocks.map((b, i) => <BlockView key={i} block={b} copy={c} settings={settings} />)}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

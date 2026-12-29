@@ -178,7 +178,7 @@
     "emailInvalid": "Invalid email",
     "submitting": "Sending…",
     "submit": "Send request",
-    "privacyNote": "By clicking the button you agree to the privacy policy.",
+    "privacyNote": "By clicking the button you agree to the <link>privacy policy</link>.",
     "genericError": "Something went wrong. Please try again.",
     "genericErrorShort": "Error"
   },

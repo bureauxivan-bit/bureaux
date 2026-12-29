@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
+import { ITEMX_URL } from '@/lib/constants';
 import { Reveal } from './Reveal';
 
 export function ItemX({ url }: { url?: string | null }) {
@@ -23,7 +24,7 @@ export function ItemX({ url }: { url?: string | null }) {
             </p>
             {/* Desktop only — button stays in text column */}
             <a
-              href={url ?? 'https://itemx.art'}
+              href={url || ITEMX_URL}
               target="_blank"
               rel="noopener"
               className="mt-9 hidden sm:inline-flex items-center gap-2 bg-terra px-7 py-3.5 text-xs font-light uppercase tracking-widest text-paper transition-opacity duration-200 hover:opacity-80"
@@ -45,7 +46,7 @@ export function ItemX({ url }: { url?: string | null }) {
           </div>
           <div className="flex justify-center py-6 sm:hidden">
             <a
-              href={url ?? 'https://itemx.art'}
+              href={url || ITEMX_URL}
               target="_blank"
               rel="noopener"
               className="inline-flex items-center gap-2 bg-terra px-7 py-3.5 text-xs font-light uppercase tracking-widest text-paper transition-opacity duration-200 hover:opacity-80"

@@ -1,6 +1,6 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import { DEFAULT_SETTINGS } from '@/lib/constants';
+import { DEFAULT_SETTINGS, ITEMX_URL } from '@/lib/constants';
 
 // ── English-content fallback ─────────────────────────────────────────────
 // DB rows carry optional *En columns. For locale 'en' we overlay them onto
@@ -35,7 +35,11 @@ function locProject<T extends ProjectRow>(p: T, locale?: string): T {
 
 export async function getSettings() {
   const s = await prisma.siteSettings.findUnique({ where: { id: 'singleton' } });
-  return { ...DEFAULT_SETTINGS, ...(s ?? {}) };
+  const settings = { ...DEFAULT_SETTINGS, ...(s ?? {}) };
+  // The value saved in the admin may still be the retired itemx.art domain,
+  // which would override the default above and send visitors to a dead site.
+  if (/^https?:\/\/(www\.)?itemx\.art(\/|$)/i.test(settings.itemXUrl ?? '')) settings.itemXUrl = ITEMX_URL;
+  return settings;
 }
 
 export async function getServices(locale?: string) {

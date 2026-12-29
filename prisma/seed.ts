@@ -14,7 +14,7 @@ async function main() {
       email: 'bureaux.ivan@gmail.com',
       address: 'Україна, Київ',
       coordinates: "50°27′16″ пн.ш. 30°31′25″ сх.д.",
-      itemXUrl: 'https://itemx.art',
+      itemXUrl: 'https://itemx.com.ua',
       instagram: 'https://instagram.com/',
       facebook: 'https://facebook.com/',
       behance: 'https://behance.net/',

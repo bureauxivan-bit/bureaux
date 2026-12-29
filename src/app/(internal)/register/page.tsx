@@ -120,6 +120,11 @@ export default function RegisterPage() {
               {loading ? 'Відправлення…' : 'Подати заявку'}
             </button>
 
+            <p className="mt-3 text-center text-[11px] leading-relaxed text-muted">
+              Натискаючи кнопку, ви погоджуєтеся з{' '}
+              <a href="/privacy" target="_blank" className="underline underline-offset-2">політикою конфіденційності</a>.
+            </p>
+
             <p className="mt-6 text-xs text-muted">
               Вже маєте акаунт?{' '}
               <Link href="/login" className="text-ink underline underline-offset-2 hover:no-underline">

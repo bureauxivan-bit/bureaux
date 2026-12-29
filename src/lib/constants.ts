@@ -40,6 +40,9 @@ export const CLIENT_PROJECT_TYPE_LABELS: Record<string, string> = {
   ARCHITECTURE: 'Архітектура',
 };
 
+/** Current itemX shop. The old itemx.art domain no longer opens. */
+export const ITEMX_URL = 'https://itemx.com.ua';
+
 // Fallback contacts used before SiteSettings is filled in the admin.
 export const DEFAULT_SETTINGS = {
   phone: '+380 98 949 86 48',
@@ -50,6 +53,6 @@ export const DEFAULT_SETTINGS = {
   behance: '',
   address: 'Україна, Київ',
   coordinates: "50°27′16″ пн.ш. 30°31′25″ сх.д.",
-  itemXUrl: 'https://itemx.art',
+  itemXUrl: ITEMX_URL,
   heroImage: null,
 };

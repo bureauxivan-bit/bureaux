@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import type { LeadType } from '@/lib/types';
 import { PhoneInput } from './PhoneInput';
 import { trackEvent } from '@/lib/track';
@@ -114,7 +114,11 @@ export function LeadForm({
         {state === 'loading' ? t('submitting') : t('submit')}
       </button>
       <p className={`text-center text-[11px] ${dark ? 'text-paper/40' : 'text-muted'}`}>
-        {t('privacyNote')}
+        {t.rich('privacyNote', {
+          link: (chunks) => (
+            <Link href="/privacy" target="_blank" className="underline underline-offset-2">{chunks}</Link>
+          ),
+        })}
       </p>
     </form>
   );
